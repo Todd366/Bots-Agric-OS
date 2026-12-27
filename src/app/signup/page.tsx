@@ -5,6 +5,7 @@ import { Wheat, ShieldCheck } from "lucide-react";
 const messages: Record<string, string> = {
   invalid: "Enter a name, valid email and password of at least 8 characters.",
   "not-configured": "Supabase is not connected. Account creation is unavailable until the project is configured.",
+  "callback-not-configured": "Set NEXT_PUBLIC_SITE_URL and allow-list the /auth/callback URL in Supabase Auth settings.",
   signup: "The account could not be created. Check the details or try another email address.",
 };
 
