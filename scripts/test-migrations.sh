@@ -136,7 +136,7 @@ if run_as_user "$OWNER_ID" "update public.animal_events set notes = 'tampered' w
   echo "Animal event history unexpectedly allowed an update"
   exit 1
 fi
-INITIAL_EVENT_NOTE="$(run_as_user "$OWNER_ID" "select notes from public.animal_events where animal_id = '$ANIMAL_ID' and event_type = 'purchase'")"
+INITIAL_EVENT_NOTE="$(run_as_user "$OWNER_ID" "select notes from public.animal_events where animal_id = '$ANIMAL_ID' order by created_at asc limit 1")"
 test "$INITIAL_EVENT_NOTE" = "Initial registration"
 
 run_as_user "$OWNER_ID" "insert into storage.objects(id, bucket_id, name) values (1, 'animal-media', '$ORG_ID/$ANIMAL_ID/CATTLE-0001.jpg')"
