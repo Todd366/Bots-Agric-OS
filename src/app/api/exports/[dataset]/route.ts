@@ -135,7 +135,7 @@ async function pdfResponse(dataset: string, organizationName: string, headers: s
   const document = await PDFDocument.create();
   document.setTitle(`${dataset} report - ${organizationName}`);
   document.setAuthor("Bots Agric OS");
-  const pdfOrganizationName = organizationName.normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^\\x20-\\x7E]/g, "?");
+  const pdfOrganizationName = organizationName.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7E]/g, "?");
   const regular = await document.embedFont(StandardFonts.Helvetica);
   const bold = await document.embedFont(StandardFonts.HelveticaBold);
   const pageWidth = 842;
