@@ -333,3 +333,105 @@ using (
     array['owner','admin','farm_manager']::public.member_role[]
   )
 );
+
+
+-- Atomic livestock registration with its initial lifecycle event.
+create or replace function public.register_animal(
+  p_organization_id uuid,
+  p_farm_id uuid,
+  p_tag_number text,
+  p_name text,
+  p_species text,
+  p_breed text default null,
+  p_sex public.animal_sex default 'unknown',
+  p_date_of_birth date default null,
+  p_acquired_at date default null,
+  p_acquisition_price numeric default null,
+  p_mother_id uuid default null,
+  p_father_id uuid default null,
+  p_notes text default null
+)
+returns uuid
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_animal_id uuid;
+  v_event_type public.animal_event_type;
+  v_event_date date;
+begin
+  if (select auth.uid()) is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if not private.has_org_access(
+    p_organization_id,
+    array['owner','admin','farm_manager','worker']::public.member_role[]
+  ) then
+    raise exception 'You do not have permission to register livestock' using errcode = '42501';
+  end if;
+  if not exists (
+    select 1 from public.farms f
+    where f.id = p_farm_id and f.organization_id = p_organization_id and f.is_active
+  ) then
+    raise exception 'Select an active farm in this organisation' using errcode = '22023';
+  end if;
+  if length(trim(coalesce(p_tag_number, ''))) not between 1 and 80 then
+    raise exception 'Animal tag must contain 1 to 80 characters' using errcode = '22023';
+  end if;
+  if length(trim(coalesce(p_species, ''))) not between 1 and 80 then
+    raise exception 'Species is required' using errcode = '22023';
+  end if;
+  if p_acquisition_price is not null and p_acquisition_price < 0 then
+    raise exception 'Acquisition price cannot be negative' using errcode = '22023';
+  end if;
+  if p_mother_id is not null and not exists (
+    select 1 from public.animals a
+    where a.id = p_mother_id and a.organization_id = p_organization_id and a.sex = 'female'
+  ) then
+    raise exception 'Mother must be a female animal in this organisation' using errcode = '22023';
+  end if;
+  if p_father_id is not null and not exists (
+    select 1 from public.animals a
+    where a.id = p_father_id and a.organization_id = p_organization_id and a.sex = 'male'
+  ) then
+    raise exception 'Father must be a male animal in this organisation' using errcode = '22023';
+  end if;
+
+  insert into public.animals (
+    organization_id, farm_id, tag_number, name, species, breed, sex,
+    date_of_birth, acquired_at, acquisition_price, mother_id, father_id,
+    notes, created_by
+  ) values (
+    p_organization_id, p_farm_id, trim(p_tag_number), nullif(trim(p_name), ''),
+    trim(p_species), nullif(trim(p_breed), ''), coalesce(p_sex, 'unknown'),
+    p_date_of_birth, p_acquired_at, p_acquisition_price, p_mother_id, p_father_id,
+    nullif(trim(p_notes), ''), (select auth.uid())
+  )
+  returning id into v_animal_id;
+
+  v_event_type := case
+    when p_acquired_at is not null then 'purchase'::public.animal_event_type
+    when p_date_of_birth is not null then 'birth'::public.animal_event_type
+    else 'note'::public.animal_event_type
+  end;
+  v_event_date := coalesce(p_acquired_at, p_date_of_birth, current_date);
+
+  insert into public.animal_events (
+    organization_id, animal_id, event_type, occurred_at, details, notes, recorded_by
+  ) values (
+    p_organization_id,
+    v_animal_id,
+    v_event_type,
+    v_event_date::timestamptz,
+    jsonb_build_object('tag_number', trim(p_tag_number), 'species', trim(p_species),
+      'acquisition_price', p_acquisition_price, 'breed', nullif(trim(p_breed), '')),
+    'Initial registration',
+    (select auth.uid())
+  );
+
+  return v_animal_id;
+end;
+$$;
+revoke all on function public.register_animal(uuid, uuid, text, text, text, text, public.animal_sex, date, date, numeric, uuid, uuid, text) from public, anon;
+grant execute on function public.register_animal(uuid, uuid, text, text, text, text, public.animal_sex, date, date, numeric, uuid, uuid, text) to authenticated;
