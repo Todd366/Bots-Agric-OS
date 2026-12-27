@@ -5,6 +5,7 @@ import { Wheat, ShieldCheck } from "lucide-react";
 const messages: Record<string, string> = {
   invalid: "The email or password could not be verified.",
   "not-configured": "Supabase is not connected. Add the project URL and publishable key to your environment.",
+  callback: "The confirmation link could not be completed. Request a new link or contact your organisation owner.",
 };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
