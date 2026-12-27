@@ -42,6 +42,12 @@ OTHER_HEALTH_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from public.healt
 test "$HEALTH_COUNT" = "1"
 test "$OTHER_HEALTH_COUNT" = "0"
 
+run_as_user "$OWNER_ID" "insert into public.health_records(organization_id, animal_id, record_type, treatment_name, administered_at, next_due_at, administered_by) values ('$ORG_ID', '$ANIMAL_ID', 'vaccination', 'Overdue booster', now() - interval '1 year', now() - interval '1 day', '$OWNER_ID')"
+OVERDUE_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from public.health_schedule where organization_id = '$ORG_ID' and due_status = 'overdue'")"
+OTHER_SCHEDULE_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from public.health_schedule")"
+test "$OVERDUE_COUNT" = "1"
+test "$OTHER_SCHEDULE_COUNT" = "0"
+
 run_as_user "$OWNER_ID" "select public.record_animal_event('$ORG_ID', '$ANIMAL_ID', 'death', now(), '{}'::jsonb, 'Test death event', null)"
 ANIMAL_STATUS="$(run_as_user "$OWNER_ID" "select status from public.animals where id = '$ANIMAL_ID'")"
 EVENT_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from public.animal_events where organization_id = '$ORG_ID'")"
