@@ -208,18 +208,26 @@ if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "update public.audit_logs set acti
   exit 1
 fi
 
-# The authenticated role must reach RLS and the owner-invariant trigger, not be blocked only by missing grants.
+# Membership DELETE is intentionally revoked; only selected columns may be updated.
 MEMBERSHIP_DELETE_GRANT="$(psql "$DATABASE_URL" -qAt -c "select has_table_privilege('authenticated', 'public.memberships', 'DELETE')")"
-MEMBERSHIP_UPDATE_GRANT="$(psql "$DATABASE_URL" -qAt -c "select has_table_privilege('authenticated', 'public.memberships', 'UPDATE')")"
-test "$MEMBERSHIP_DELETE_GRANT" = "t"
-test "$MEMBERSHIP_UPDATE_GRANT" = "t"
+MEMBERSHIP_ROLE_UPDATE_GRANT="$(psql "$DATABASE_URL" -qAt -c "select has_column_privilege('authenticated', 'public.memberships', 'role', 'UPDATE')")"
+MEMBERSHIP_ACTIVE_UPDATE_GRANT="$(psql "$DATABASE_URL" -qAt -c "select has_column_privilege('authenticated', 'public.memberships', 'is_active', 'UPDATE')")"
+test "$MEMBERSHIP_DELETE_GRANT" = "f"
+test "$MEMBERSHIP_ROLE_UPDATE_GRANT" = "t"
+test "$MEMBERSHIP_ACTIVE_UPDATE_GRANT" = "t"
 
-# An administrator cannot delete an owner row directly, even with table-level DELETE grant.
+# An administrator cannot deactivate or demote an owner through the permitted column grants.
 run_as_user "$OWNER_ID" "select public.manage_organization_member('$ORG_ID', '$NEW_ID', 'admin', true)"
-if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "set role authenticated; select set_config('request.jwt.claim.sub', '$NEW_ID', false); delete from public.memberships where organization_id = '$ORG_ID' and user_id = '$OWNER_ID';"; then
-  echo "Administrator unexpectedly deleted an owner membership"
-  exit 1
+if run_as_user "$NEW_ID" "update public.memberships set is_active = false where organization_id = '$ORG_ID' and user_id = '$OWNER_ID'"; then
+  :
 fi
+ADMIN_OWNER_ACTIVE="$(run_as_user "$OWNER_ID" "select is_active::text from public.memberships where organization_id = '$ORG_ID' and user_id = '$OWNER_ID'")"
+test "$ADMIN_OWNER_ACTIVE" = "true"
+if run_as_user "$NEW_ID" "update public.memberships set role = 'viewer' where organization_id = '$ORG_ID' and user_id = '$OWNER_ID'"; then
+  :
+fi
+ADMIN_OWNER_ROLE="$(run_as_user "$OWNER_ID" "select role::text from public.memberships where organization_id = '$ORG_ID' and user_id = '$OWNER_ID'")"
+test "$ADMIN_OWNER_ROLE" = "owner"
 
 # Direct-table attempts must not remove or deactivate the only active owner.
 if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "set role authenticated; select set_config('request.jwt.claim.sub', '$OWNER_ID', false); delete from public.memberships where organization_id = '$ORG_ID' and user_id = '$OWNER_ID';"; then
@@ -231,5 +239,10 @@ if run_as_user "$OWNER_ID" "update public.memberships set is_active = false wher
 fi
 OWNER_STILL_ACTIVE="$(run_as_user "$OWNER_ID" "select is_active::text from public.memberships where organization_id = '$ORG_ID' and user_id = '$OWNER_ID'")"
 test "$OWNER_STILL_ACTIVE" = "true"
+if run_as_user "$OWNER_ID" "update public.memberships set role = 'viewer' where organization_id = '$ORG_ID' and user_id = '$OWNER_ID'"; then
+  :
+fi
+OWNER_STILL_OWNER="$(run_as_user "$OWNER_ID" "select role::text from public.memberships where organization_id = '$ORG_ID' and user_id = '$OWNER_ID'")"
+test "$OWNER_STILL_OWNER" = "owner"
 
 echo "Database integration checks passed: migrations, RLS isolation, atomic workspace creation, livestock registration, event/audit recording, private storage, immutable audit history."
