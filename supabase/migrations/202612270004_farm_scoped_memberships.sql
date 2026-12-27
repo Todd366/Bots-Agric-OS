@@ -193,6 +193,8 @@ with check (private.has_animal_farm_access(organization_id, animal_id, array['ow
 
 -- Poultry records inherit the batch's farm scope.
 drop policy if exists "organisation members read poultry batches" on public.poultry_batches;
+drop policy if exists "farm managers create poultry batches" on public.poultry_batches;
+drop policy if exists "farm managers update poultry batches" on public.poultry_batches;
 create policy "assigned members read poultry batches"
 on public.poultry_batches for select to authenticated
 using (private.has_farm_access(organization_id, farm_id));
@@ -201,8 +203,13 @@ drop policy if exists "farm roles create poultry batches" on public.poultry_batc
 create policy "assigned roles create poultry batches"
 on public.poultry_batches for insert to authenticated
 with check (private.has_farm_access(organization_id, farm_id, array['owner','admin','farm_manager','worker']::public.member_role[]));
+create policy "assigned managers update poultry batches"
+on public.poultry_batches for update to authenticated
+using (private.has_farm_access(organization_id, farm_id, array['owner','admin','farm_manager']::public.member_role[]))
+with check (private.has_farm_access(organization_id, farm_id, array['owner','admin','farm_manager']::public.member_role[]));
 
 drop policy if exists "organisation members read poultry events" on public.poultry_batch_events;
+drop policy if exists "operational roles record poultry events" on public.poultry_batch_events;
 create policy "assigned members read poultry events"
 on public.poultry_batch_events for select to authenticated
 using (private.has_poultry_farm_access(organization_id, batch_id));
