@@ -3,7 +3,7 @@ import { getWorkspaceContext } from "@/lib/workspace";
 import { signOut } from "./login/actions";
 import { switchWorkspace } from "./workspace/actions";
 import {
-  Activity, ArrowRight, ArrowUpRight, Beef, CalendarDays,
+  Activity, ArrowRight, ArrowUpRight, Beef, Bird, CalendarDays,
   ClipboardList, Coins, Egg, FileClock, HeartPulse, Leaf, Scale, ShieldCheck, Sprout,
   Users, Wheat,
 } from "lucide-react";
@@ -12,6 +12,7 @@ const modules = [
   { name: "Livestock", detail: "Animal register, profiles and lifecycle events", href: "/livestock", icon: Beef, tone: "green" },
   { name: "Animal health", detail: "Treatments, vaccinations and due schedules", href: "/health", icon: HeartPulse, tone: "rose" },
   { name: "Breeding", detail: "Mating, pregnancy checks and offspring", href: "/breeding", icon: Egg, tone: "amber" },
+  { name: "Poultry", detail: "Flock placement, health, growth and slaughter", href: "/poultry", icon: Bird, tone: "green" },
   { name: "Growth & weights", detail: "Monthly weights and performance trends", href: "/growth", icon: Scale, tone: "blue" },
   { name: "Farm finance", detail: "Income, expenses and cost tracking", href: "/finance", icon: Coins, tone: "violet" },
   { name: "Reports", detail: "Operational and financial reporting", href: "/reports", icon: ClipboardList, tone: "slate" },
@@ -93,7 +94,7 @@ export default async function HomePage() {
             {metrics.map((metric) => <article className="metric-card" key={metric.label}><div className="metric-top"><span>{metric.label}</span><span className="metric-icon"><metric.icon size={18} /></span></div><div className="metric-value">{metric.value}</div><div className="metric-note">{metric.note}</div></article>)}
           </div>
 
-          <div className="section-heading modules-heading"><div><h2>Management modules</h2><p>Choose an area to manage or review.</p></div><span className="module-count">06 MODULES</span></div>
+          <div className="section-heading modules-heading"><div><h2>Management modules</h2><p>Choose an area to manage or review.</p></div><span className="module-count">07 MODULES</span></div>
           <div className="module-grid">
             {modules.map((module) => <Link href={module.href} className="module-card" key={module.href}><span className={"module-icon " + module.tone}><module.icon size={20} /></span><span className="module-copy"><b>{module.name}</b><small>{module.detail}</small></span><ArrowUpRight className="module-arrow" size={17} /></Link>)}
           </div>
