@@ -50,7 +50,7 @@ These are repository-level implementation slices, not proof of a live client dep
 2. Copy `.env.example` to `.env.local`.
 3. Create a dedicated Supabase project and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 4. Review and apply every SQL migration in `supabase/migrations/` in filename order.
-5. Configure Supabase Auth email confirmation and the production site/redirect URLs.
+5. Configure Supabase Auth email confirmation and the production site/redirect URLs. For invitations, set `SUPABASE_SECRET_KEY` as a server-only environment variable and configure custom SMTP; never expose the secret with a `NEXT_PUBLIC_` prefix.
 6. Run:
 
 ```bash
@@ -58,7 +58,7 @@ npm install
 npm run dev
 ```
 
-After Supabase is connected, the first account can register through `/signup` and create the initial organisation/farm. Other people register their own accounts, open **My account** to copy their user ID, and share that ID with the organisation owner/admin. The owner/admin adds the existing account and assigns its role. Email invitations require `SUPABASE_SECRET_KEY` (or the legacy server-only `SUPABASE_SERVICE_ROLE_KEY`) and configured Supabase Auth email delivery. Supabase's default SMTP is restricted to project-team addresses and low send rates; configure custom SMTP before inviting ordinary client users.
+After Supabase is connected, the first account can register through `/signup` and create the initial organisation/farm. An owner/admin can invite a new person by email and assign an organisation role. Existing accounts can also be linked by sharing the user ID from **My account**. Email invitations require `SUPABASE_SECRET_KEY` (or the legacy server-only `SUPABASE_SERVICE_ROLE_KEY`) and configured Supabase Auth email delivery. Supabase's default SMTP is restricted to project-team addresses and low send rates; configure custom SMTP before inviting ordinary client users.
 
 ## Verification
 
