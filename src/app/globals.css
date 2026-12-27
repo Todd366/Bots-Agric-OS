@@ -263,3 +263,22 @@
 .team-existing-account summary{font-size:11px;font-weight:700;color:var(--green);cursor:pointer}
 .team-existing-account[open] summary{margin-bottom:12px}
 .team-existing-account .team-add-form{margin-top:10px}
+
+.farm-settings-page{display:flex;flex-direction:column;gap:18px}
+.farm-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:16px}
+.farm-form label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:11px;font-weight:600}
+.farm-form input,.farm-form textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);padding:10px;font:12px 'DM Sans',sans-serif}
+.farm-form textarea{resize:vertical}
+.farm-form-wide{grid-column:1/-1}
+.farm-form button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:9px 13px;border:0;border-radius:8px;background:var(--green);color:white;font:600 11px 'DM Sans',sans-serif;cursor:pointer;justify-self:start}
+.farm-list{display:grid;gap:12px;margin-top:16px}
+.farm-card{border:1px solid var(--line);border-radius:10px;padding:14px;background:#fff}
+.farm-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.farm-card-heading>div{display:grid;gap:5px;min-width:0}
+.farm-card-heading b{font-size:13px}
+.farm-card-heading small{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:10px}
+.farm-location-notes{margin:10px 0 0;color:var(--muted);font-size:11px}
+.farm-edit-details{margin-top:13px;padding-top:10px;border-top:1px solid var(--line)}
+.farm-edit-details summary{color:var(--green);font-size:11px;font-weight:700;cursor:pointer}
+.farm-edit-details[open] summary{margin-bottom:10px}
+@media(max-width:560px){.farm-form{grid-template-columns:1fr}.farm-form-wide{grid-column:auto}.farm-form button{width:100%}}
