@@ -133,7 +133,9 @@ async function pdfResponse(dataset: string, headers: string[], rows: CsvRow[]) {
     });
   }
   const bytes = await document.save();
-  return new Response(bytes, {
+  const body = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(body).set(bytes);
+  return new Response(body, {
     headers: {
       "Content-Type": "application/pdf",
       "Content-Disposition": `attachment; filename="${exportFilename(dataset, "pdf")}"`,
