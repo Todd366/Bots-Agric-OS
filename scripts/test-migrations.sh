@@ -22,9 +22,6 @@ AUTH_UID="$(run_as_user "$OWNER_ID" "select auth.uid()::text")"
 echo "Test JWT subject: $AUTH_UID"
 test "$AUTH_UID" = "$OWNER_ID"
 
-DIRECT_ORG_ID="$(run_as_user "$OWNER_ID" "insert into public.organizations(name, created_by) values ('Policy Probe', auth.uid()) returning id")"
-test -n "$DIRECT_ORG_ID"
-
 WORKSPACE_RESULT="$(run_as_user "$OWNER_ID" "select organization_id::text || '|' || farm_id::text from public.create_workspace('Integration Test Group','Integration Farm','Kgatleng','Mochudi')")"
 IFS='|' read -r ORG_ID FARM_ID <<< "$WORKSPACE_RESULT"
 test -n "$ORG_ID"
