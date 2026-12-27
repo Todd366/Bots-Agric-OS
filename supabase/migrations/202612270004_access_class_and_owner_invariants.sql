@@ -131,6 +131,13 @@ begin
   end if;
 
   if v_removes_active_owner then
+    if not private.has_org_access(
+      old.organization_id,
+      array['owner']::public.member_role[]
+    ) then
+      raise exception 'Only an active owner may modify an owner membership' using errcode = '42501';
+    end if;
+
     perform 1
     from public.organizations o
     where o.id = old.organization_id
