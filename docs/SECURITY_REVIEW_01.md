@@ -11,7 +11,7 @@
 | Finance table rows broadly readable | Initial migration temporarily adds a generic member-read policy | Migration 003 replaces it with role-restricted finance SELECT; existing integration test checks worker visibility is zero |
 | Financial evidence readable by all organisation members | Confirmed in migration 003 Storage SELECT policy | Migration 004 separates financial-evidence SELECT from operational buckets |
 | Financial evidence writable/replacable by operational roles | Confirmed in migration 003 Storage INSERT/UPDATE policy | Migration 004 restricts INSERT to finance-authorised roles and provides no authenticated UPDATE/DELETE policy |
-| Final owner could be removed through direct table access | Membership RLS policy did not by itself preserve owner continuity | Migration 004 adds a row-locking trigger; only an active owner may modify an owner membership and at least one active owner must remain |
+| Final owner could be demoted/deactivated through permitted column updates | Migration 003 revokes direct membership DELETE and grants only selected column updates; the remaining owner-change path still needs an invariant | Migration 004 adds a row-locking trigger; only an active owner may modify an owner membership and at least one active owner must remain |
 | Per-farm visibility | Not implemented | Remains unresolved and must be decided before client rollout if users are assigned to individual farms |
 
 ## Migration 004
@@ -30,8 +30,8 @@
 - owner and finance-role access to financial evidence;
 - worker denial for financial-evidence reads and uploads;
 - authenticated financial-evidence replacement being ineffective;
-- administrator denial when attempting to delete an owner membership;
-- final-owner deletion and deactivation being rejected.
+- membership DELETE privilege remains revoked; administrator attempts to demote/deactivate an owner are rejected;
+- final-owner deactivation/demotion being rejected.
 
 The tests run only when the GitHub Actions PostgreSQL integration job executes against a clean database. A migration file and test assertions are not themselves evidence that the test has passed.
 
