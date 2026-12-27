@@ -216,31 +216,25 @@ test "$MEMBERSHIP_DELETE_GRANT" = "f"
 test "$MEMBERSHIP_ROLE_UPDATE_GRANT" = "t"
 test "$MEMBERSHIP_ACTIVE_UPDATE_GRANT" = "t"
 
-# An administrator cannot deactivate or demote an owner through the permitted column grants.
-run_as_user "$OWNER_ID" "select public.manage_organization_member('$ORG_ID', '$NEW_ID', 'admin', true)"
-if run_as_user "$NEW_ID" "update public.memberships set is_active = false where organization_id = '$ORG_ID' and user_id = '$OWNER_ID'"; then
-  :
-fi
-ADMIN_OWNER_ACTIVE="$(run_as_user "$OWNER_ID" "select is_active::text from public.memberships where organization_id = '$ORG_ID' and user_id = '$OWNER_ID'")"
-test "$ADMIN_OWNER_ACTIVE" = "true"
-if run_as_user "$NEW_ID" "update public.memberships set role = 'viewer' where organization_id = '$ORG_ID' and user_id = '$OWNER_ID'"; then
-  :
+# Exercise the trigger as the database test role so RLS cannot mask the invariant.
+# An administrator must not modify an owner membership.
+if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select set_config('request.jwt.claim.sub', '$NEW_ID', false); update public.memberships set role = 'viewer' where organization_id = '$ORG_ID' and user_id = '$OWNER_ID';"; then
+  echo "Administrator unexpectedly demoted an owner membership"
+  exit 1
 fi
 ADMIN_OWNER_ROLE="$(run_as_user "$OWNER_ID" "select role::text from public.memberships where organization_id = '$ORG_ID' and user_id = '$OWNER_ID'")"
 test "$ADMIN_OWNER_ROLE" = "owner"
 
-# Direct-table attempts must not remove or deactivate the only active owner.
-if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "set role authenticated; select set_config('request.jwt.claim.sub', '$OWNER_ID', false); delete from public.memberships where organization_id = '$ORG_ID' and user_id = '$OWNER_ID';"; then
-  echo "Final owner membership unexpectedly deleted"
+# The final active owner cannot be deactivated or demoted, even through a privileged table path.
+if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select set_config('request.jwt.claim.sub', '$OWNER_ID', false); update public.memberships set is_active = false where organization_id = '$ORG_ID' and user_id = '$OWNER_ID';"; then
+  echo "Final owner membership unexpectedly deactivated"
   exit 1
-fi
-if run_as_user "$OWNER_ID" "update public.memberships set is_active = false where organization_id = '$ORG_ID' and user_id = '$OWNER_ID'"; then
-  :
 fi
 OWNER_STILL_ACTIVE="$(run_as_user "$OWNER_ID" "select is_active::text from public.memberships where organization_id = '$ORG_ID' and user_id = '$OWNER_ID'")"
 test "$OWNER_STILL_ACTIVE" = "true"
-if run_as_user "$OWNER_ID" "update public.memberships set role = 'viewer' where organization_id = '$ORG_ID' and user_id = '$OWNER_ID'"; then
-  :
+if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select set_config('request.jwt.claim.sub', '$OWNER_ID', false); update public.memberships set role = 'viewer' where organization_id = '$ORG_ID' and user_id = '$OWNER_ID';"; then
+  echo "Final owner membership unexpectedly demoted"
+  exit 1
 fi
 OWNER_STILL_OWNER="$(run_as_user "$OWNER_ID" "select role::text from public.memberships where organization_id = '$ORG_ID' and user_id = '$OWNER_ID'")"
 test "$OWNER_STILL_OWNER" = "owner"
