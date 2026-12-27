@@ -52,6 +52,6 @@ Financial evidence is append-only for authenticated users. Corrections should be
 - Every organisation must retain at least one active owner.
 - Only an active owner may remove, deactivate or demote an owner membership.
 - Membership identity (`organization_id`, `user_id`) cannot be reassigned through UPDATE.
-- The database trigger locks the organisation row before checking the remaining active-owner count to serialize concurrent removals.
+- The invoker-scoped database trigger takes a transaction-scoped advisory lock derived from the organisation UUID before checking the remaining active-owner count, serializing concurrent changes without granting the trigger elevated table privileges.
 - The Team interface is not the security boundary; direct authenticated table mutations are tested as well.
 
