@@ -202,3 +202,25 @@
 .report-download{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;padding:8px 10px;border:1px solid var(--line);border-radius:8px;color:var(--green);text-decoration:none;font-size:10px;font-weight:700}
 .report-download:hover{background:#f1f6f0;border-color:#b9cbb9}
 @media(max-width:560px){.report-export{align-items:flex-start;flex-wrap:wrap}.report-export>div{flex-basis:calc(100% - 50px)}.report-download{margin-left:49px}}
+
+.audit-page{display:flex;flex-direction:column;gap:18px}
+.audit-event-list{display:grid;gap:0;margin-top:14px}
+.audit-event{padding:15px 0;border-bottom:1px solid var(--line);min-width:0}
+.audit-event:last-child{border-bottom:0}
+.audit-event-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.audit-event-heading>div{display:flex;align-items:center;gap:9px;min-width:0}
+.audit-event-heading b{font-size:12px;text-transform:capitalize}
+.audit-event-heading time{font-size:10px;color:var(--muted);flex:none}
+.audit-action{font-size:9px;font-weight:800;letter-spacing:.05em;padding:4px 6px;border-radius:5px;background:#edf0f3;color:#59636f}
+.audit-action.insert{background:#eaf1e9;color:#315f3d}
+.audit-action.update{background:#fff2d8;color:#94600a}
+.audit-action.delete{background:#fce9e7;color:#a3382d}
+.audit-event-meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px;color:var(--muted);font-size:10px}
+.audit-event-meta code{font-size:9px;overflow-wrap:anywhere}
+.audit-event-details{margin-top:10px}
+.audit-event-details summary{font-size:10px;color:var(--green);font-weight:700;cursor:pointer}
+.audit-snapshots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.audit-snapshots>div{min-width:0}
+.audit-snapshots b{font-size:10px}
+.audit-snapshots pre{max-height:260px;overflow:auto;padding:10px;border-radius:8px;background:#f4f6f3;color:#39443b;font-size:9px;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:560px){.audit-snapshots{grid-template-columns:1fr}.audit-event-heading{align-items:flex-start;flex-direction:column}}
