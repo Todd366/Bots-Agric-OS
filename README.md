@@ -91,6 +91,10 @@ DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres bash scripts/t
 
 Managed database backups, point-in-time recovery, file-object backup, restore drills, MFA enforcement, invitation delivery, rate limiting, monitoring, live Supabase security advisories and formal security review must still be configured and verified for the selected production plan.
 
+## Deployment and handover
+
+See [the deployment runbook](docs/DEPLOYMENT_RUNBOOK.md) for Supabase/Vercel setup, Auth invitation configuration, backup and restore planning, release acceptance and client handover. The runbook is a preparation guide; completing it and recording evidence are separate release requirements.
+
 ## Data and operational boundaries
 
 - Dashboard indicators are queried from stored records; no sample farm totals are presented as live data.
