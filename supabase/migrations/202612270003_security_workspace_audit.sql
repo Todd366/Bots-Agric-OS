@@ -161,7 +161,10 @@ for select to authenticated
 using (private.has_org_access(organization_id, array['owner','admin']::public.member_role[]));
 
 -- The workspace is created atomically: organisation, owner membership and first farm.
-create or replace function public.create_workspace(
+-- Workspace creation is the one bootstrap operation that needs a narrowly scoped
+-- privilege boundary: a new member has no organisation membership yet, so ordinary
+-- tenant RLS cannot authorize the first organisation, owner membership and farm.
+create or replace function private.create_workspace(
   p_organization_name text,
   p_farm_name text,
   p_district text default null,
@@ -169,14 +172,15 @@ create or replace function public.create_workspace(
 )
 returns table (organization_id uuid, farm_id uuid)
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $$
 declare
+  v_user_id uuid := (select auth.uid());
   v_organization_id uuid;
   v_farm_id uuid;
 begin
-  if (select auth.uid()) is null then
+  if v_user_id is null then
     raise exception 'Authentication required' using errcode = '42501';
   end if;
   if length(trim(coalesce(p_organization_name, ''))) not between 2 and 160 then
@@ -187,11 +191,11 @@ begin
   end if;
 
   insert into public.organizations (name, created_by)
-  values (trim(p_organization_name), (select auth.uid()))
+  values (trim(p_organization_name), v_user_id)
   returning id into v_organization_id;
 
   insert into public.memberships (organization_id, user_id, role, is_active)
-  values (v_organization_id, (select auth.uid()), 'owner', true);
+  values (v_organization_id, v_user_id, 'owner', true);
 
   insert into public.farms (organization_id, name, district, village)
   values (v_organization_id, trim(p_farm_name), nullif(trim(p_district), ''), nullif(trim(p_village), ''))
@@ -199,6 +203,25 @@ begin
 
   return query select v_organization_id, v_farm_id;
 end;
+$$;
+revoke all on function private.create_workspace(text, text, text, text) from public, anon, authenticated;
+grant usage on schema private to authenticated;
+grant execute on function private.create_workspace(text, text, text, text) to authenticated;
+
+create or replace function public.create_workspace(
+  p_organization_name text,
+  p_farm_name text,
+  p_district text default null,
+  p_village text default null
+)
+returns table (organization_id uuid, farm_id uuid)
+language sql
+security invoker
+set search_path = ''
+as $$
+  select * from private.create_workspace(
+    p_organization_name, p_farm_name, p_district, p_village
+  );
 $$;
 revoke all on function public.create_workspace(text, text, text, text) from public, anon;
 grant execute on function public.create_workspace(text, text, text, text) to authenticated;
