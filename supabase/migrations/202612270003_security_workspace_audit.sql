@@ -1136,8 +1136,12 @@ for insert to authenticated with check (
   and private.has_org_access(organization_id, array['owner','admin','farm_manager','worker']::public.member_role[])
 );
 
-grant select, insert, update on public.poultry_batches to authenticated;
-grant select, insert on public.poultry_batch_events to authenticated;
+revoke update, delete on public.poultry_batches from authenticated;
+grant select, insert on public.poultry_batches to authenticated;
+revoke insert, update, delete on public.poultry_batch_events from authenticated;
+grant select on public.poultry_batch_events to authenticated;
+drop policy if exists "farm managers update poultry batches" on public.poultry_batches;
+drop policy if exists "operational roles record poultry events" on public.poultry_batch_events;
 
 drop trigger if exists poultry_batches_updated_at on public.poultry_batches;
 create trigger poultry_batches_updated_at before update on public.poultry_batches
@@ -1182,10 +1186,10 @@ begin
   if length(trim(coalesce(p_batch_code, ''))) not between 1 and 80 then
     raise exception 'Batch code must contain 1 to 80 characters' using errcode = '22023';
   end if;
-  if p_production_type not in ('broiler','layer','breeder','other') then
+  if p_production_type is null or p_production_type not in ('broiler','layer','breeder','other') then
     raise exception 'Choose a valid poultry production type' using errcode = '22023';
   end if;
-  if p_placed_on is null or p_initial_count is null or p_initial_count <= 0 then
+  if p_placed_on is null or p_placed_on > current_date or p_initial_count is null or p_initial_count <= 0 then
     raise exception 'Placement date and a positive initial bird count are required' using errcode = '22023';
   end if;
   if p_cost_per_bird is not null and p_cost_per_bird < 0 then
@@ -1215,7 +1219,7 @@ $$;
 revoke all on function public.register_poultry_batch(uuid, uuid, text, text, text, date, integer, text, numeric, text) from public, anon;
 grant execute on function public.register_poultry_batch(uuid, uuid, text, text, text, date, integer, text, numeric, text) to authenticated;
 
-create or replace function public.record_poultry_batch_event(
+create or replace function private.record_poultry_batch_event(
   p_organization_id uuid,
   p_batch_id uuid,
   p_event_type text,
@@ -1229,12 +1233,13 @@ create or replace function public.record_poultry_batch_event(
 )
 returns uuid
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $$
 declare
   v_initial_count integer;
   v_status text;
+  v_placed_on date;
   v_removed integer;
   v_added integer;
   v_live_count integer;
@@ -1249,7 +1254,7 @@ begin
   ) then
     raise exception 'You do not have permission to record poultry events' using errcode = '42501';
   end if;
-  if p_event_type not in ('mortality','vaccination','treatment','feed','weight_sample','transfer_out','transfer_in','slaughter','note') then
+  if p_event_type is null or p_event_type not in ('mortality','vaccination','treatment','feed','weight_sample','transfer_out','transfer_in','slaughter','note') then
     raise exception 'Invalid poultry event type' using errcode = '22023';
   end if;
   if p_event_date is null or p_quantity is null or p_quantity < 0 then
@@ -1268,12 +1273,15 @@ begin
     raise exception 'A weight sample requires an average weight' using errcode = '22023';
   end if;
 
-  select b.initial_count, b.status into v_initial_count, v_status
+  select b.initial_count, b.status, b.placed_on into v_initial_count, v_status, v_placed_on
   from public.poultry_batches b
   where b.id = p_batch_id and b.organization_id = p_organization_id
   for update;
   if not found then
     raise exception 'Poultry batch not found in this organisation' using errcode = 'P0002';
+  end if;
+  if p_event_date < v_placed_on then
+    raise exception 'Event date cannot be before poultry placement' using errcode = '22023';
   end if;
   if v_status <> 'active' then
     raise exception 'This poultry batch is not active' using errcode = '22023';
@@ -1303,6 +1311,31 @@ begin
 
   return v_event_id;
 end;
+$$;
+revoke all on function private.record_poultry_batch_event(uuid, uuid, text, date, integer, numeric, numeric, text, text, text) from public, anon;
+grant execute on function private.record_poultry_batch_event(uuid, uuid, text, date, integer, numeric, numeric, text, text, text) to authenticated;
+
+create or replace function public.record_poultry_batch_event(
+  p_organization_id uuid,
+  p_batch_id uuid,
+  p_event_type text,
+  p_event_date date,
+  p_quantity integer default 0,
+  p_cost numeric default null,
+  p_average_weight_kg numeric default null,
+  p_medicine text default null,
+  p_dosage text default null,
+  p_notes text default null
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.record_poultry_batch_event(
+    p_organization_id, p_batch_id, p_event_type, p_event_date,
+    p_quantity, p_cost, p_average_weight_kg, p_medicine, p_dosage, p_notes
+  );
 $$;
 revoke all on function public.record_poultry_batch_event(uuid, uuid, text, date, integer, numeric, numeric, text, text, text) from public, anon;
 grant execute on function public.record_poultry_batch_event(uuid, uuid, text, date, integer, numeric, numeric, text, text, text) to authenticated;
