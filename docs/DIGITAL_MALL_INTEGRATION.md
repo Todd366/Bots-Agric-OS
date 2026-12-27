@@ -34,6 +34,6 @@ Therefore:
 
 ## Current integration status
 
-The Mall development branch contains a Mall-native Farm page shell, active-membership navigation checks, a proposed namespaced organisation/membership/farm foundation migration, and browser/SQL test cases. The draft migration has not been applied to the Mall's live database. Livestock and other operational workflows are not yet fully integrated.
+The Mall development branch contains a Mall-native Farm page shell, shared active-membership access service, a proposed namespaced organisation/membership/farm foundation migration, and a first livestock register migration/RPC/page. The foundation has passed isolated PostgreSQL 17 RLS tests; livestock database/browser verification is pending. Neither migration has been applied to the Mall's live database. The remaining operational workflows are not yet fully integrated.
 
 **Integration workstream:** [Digital Mall Farm integration PR #1](https://github.com/Todd366/bstm-marketplace-app/pull/1)
