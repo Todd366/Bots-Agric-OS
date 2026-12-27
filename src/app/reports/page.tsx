@@ -17,6 +17,11 @@ export default async function ReportsPage() {
   if (!workspace) {
     return <main className="module-page"><Link href="/" className="back-link"><ArrowLeft size={16} /> Back to overview</Link><section className="module-panel"><h1>Reports & exports</h1><p>Connect Supabase to export organisation records.</p></section></main>;
   }
+  const { data: farms, error: farmsError } = await workspace.supabase
+    .from("farms").select("id, name").eq("organization_id", workspace.organization.id)
+    .eq("is_active", true).order("name");
+  if (farmsError) throw new Error("Could not load farms for report filters.");
+
   const canExportFinance = ["owner", "admin", "farm_manager", "finance"].includes(workspace.membership.role);
   const available = datasets.filter((item) => item.id !== "finance" || canExportFinance);
 
@@ -26,6 +31,7 @@ export default async function ReportsPage() {
     <section className="module-panel">
       <div className="panel-title"><div><h2>Available data exports</h2><p>Each export is scoped to the active organisation and respects database access policies.</p></div><span className="panel-icon"><FileSpreadsheet size={18} /></span></div>
       <div className="report-export-list">{available.map((item) => <article className="report-export" key={item.id}><span className="report-export-icon"><FileText size={19} /></span><div><b>{item.title}</b><small>{item.description}</small><small>Date range applies to: {item.dateField}.</small></div><form action={"/api/exports/" + item.id} method="get" className="report-filter-form">
+          <label>Farm<select name="farm" defaultValue=""><option value="">All farms</option>{(farms ?? []).map((farm) => <option value={farm.id} key={farm.id}>{farm.name}</option>)}</select></label>
           <label>From<input type="date" name="from" /></label>
           <label>To<input type="date" name="to" /></label>
           <label>Format<select name="format" defaultValue="xlsx"><option value="xlsx">Excel</option><option value="csv">CSV</option><option value="pdf">PDF</option></select></label>
