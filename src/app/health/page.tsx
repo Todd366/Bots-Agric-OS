@@ -31,13 +31,14 @@ export default async function HealthPage({
     return <main className="module-page"><Link href="/" className="back-link"><ArrowLeft size={16} /> Back to overview</Link><section className="module-panel"><h1>Animal health</h1><p>Connect Supabase to manage health records.</p></section></main>;
   }
 
-  const [{ data: animals }, { data: records, error: recordsError }] = await Promise.all([
+  const [{ data: animals }, { data: records, error: recordsError }, { data: schedule, error: scheduleError }] = await Promise.all([
     workspace.supabase.from("animals").select("id, tag_number, name, species").eq("organization_id", workspace.organization.id).eq("status", "active").order("tag_number").limit(1000),
     workspace.supabase.from("health_records").select("id, animal_id, record_type, treatment_name, medicine, dosage, administered_at, next_due_at, veterinarian, notes, created_at").eq("organization_id", workspace.organization.id).order("administered_at", { ascending: false }).limit(200),
+    workspace.supabase.from("health_schedule").select("id, animal_id, record_type, treatment_name, medicine, next_due_at, due_status").eq("organization_id", workspace.organization.id).order("next_due_at").limit(500),
   ]);
 
   const animalNames = new Map((animals ?? []).map((animal) => [animal.id, animal.name ? animal.tag_number + " · " + animal.name : animal.tag_number]));
-  const dueRecords = (records ?? []).filter((record) => record.next_due_at).sort((a, b) => String(a.next_due_at).localeCompare(String(b.next_due_at)));
+  const dueRecords = schedule ?? [];
   const formatter = new Intl.DateTimeFormat("en-BW", { dateStyle: "medium", timeZone: "Africa/Gaborone" });
   const canRecord = ["owner", "admin", "farm_manager", "veterinarian"].includes(workspace.membership.role);
 
@@ -52,7 +53,7 @@ export default async function HealthPage({
     <div className="livestock-stats">
       <article><span>Health records</span><strong>{records?.length ?? 0}</strong><small>Latest 200 events</small></article>
       <article><span>Animals with active records</span><strong>{new Set((records ?? []).map((record) => record.animal_id)).size}</strong><small>Recorded health activity</small></article>
-      <article><span>Scheduled follow-ups</span><strong>{dueRecords.length}</strong><small>Records with a next due date</small></article>
+      <article><span>Overdue follow-ups</span><strong>{dueRecords.filter((record) => record.due_status === "overdue").length}</strong><small>Past the scheduled date</small></article>
     </div>
 
     {canRecord && <section className="module-panel">
@@ -72,8 +73,8 @@ export default async function HealthPage({
     </section>}
 
     <section className="module-panel">
-      <div className="panel-title"><div><h2>Upcoming follow-ups</h2><p>Next due dates entered against individual health events.</p></div><span className="panel-icon"><CalendarClock size={18} /></span></div>
-      {!dueRecords.length ? <div className="empty-state"><CalendarClock size={24} /><b>No follow-ups scheduled</b><span>Add a next due date when recording a vaccination or treatment.</span></div> : <div className="table-scroll"><table className="animal-table"><thead><tr><th>Due date</th><th>Animal</th><th>Health event</th><th>Medicine</th></tr></thead><tbody>{dueRecords.map((record) => <tr key={record.id}><td>{formatter.format(new Date(record.next_due_at!))}</td><td><Link className="animal-record-link" href={"/livestock/" + record.animal_id}>{animalNames.get(record.animal_id) ?? "Animal record"}</Link></td><td>{labels[record.record_type] ?? record.record_type}<small>{record.treatment_name ?? "No procedure specified"}</small></td><td>{record.medicine ?? "—"}</td></tr>)}</tbody></table></div>}
+      <div className="panel-title"><div><h2>Upcoming follow-ups</h2><p>Database-calculated upcoming, due-soon and overdue dates. A due-soon reminder is within 30 days.</p></div><span className="panel-icon"><CalendarClock size={18} /></span></div>
+      {!dueRecords.length ? <div className="empty-state"><CalendarClock size={24} /><b>No follow-ups scheduled</b><span>Add a next due date when recording a vaccination or treatment.</span></div> : <div className="table-scroll"><table className="animal-table"><thead><tr><th>Due date</th><th>Animal</th><th>Health event</th><th>Medicine</th></tr></thead><tbody>{dueRecords.map((record) => <tr key={record.id}><td><span className={"animal-status " + record.due_status}>{formatter.format(new Date(record.next_due_at))}</span></td><td><Link className="animal-record-link" href={"/livestock/" + record.animal_id}>{animalNames.get(record.animal_id) ?? "Animal record"}</Link></td><td>{labels[record.record_type] ?? record.record_type}<small>{record.treatment_name ?? "No procedure specified"}</small></td><td>{record.medicine ?? "—"}</td></tr>)}</tbody></table></div>}{scheduleError && <div className="auth-error" role="alert">The reminder schedule could not be loaded. Apply the latest database migration.</div>}
     </section>
 
     <section className="module-panel">
