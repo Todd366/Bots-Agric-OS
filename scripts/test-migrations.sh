@@ -48,12 +48,21 @@ OTHER_SCHEDULE_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from public.hea
 test "$OVERDUE_COUNT" = "1"
 test "$OTHER_SCHEDULE_COUNT" = "0"
 
+run_as_user "$OWNER_ID" "select public.register_animal('$ORG_ID', '$FARM_ID', 'CATTLE-0002', 'Test Bull', 'Cattle', 'Tswana', 'male', null, '2024-02-01', 2500.00, null, null, 'Integration test sire')"
+MALE_ID="$(run_as_user "$OWNER_ID" "select id::text from public.animals where organization_id = '$ORG_ID' and tag_number = 'CATTLE-0002'")"
+BREEDING_ID="$(run_as_user "$OWNER_ID" "select public.record_breeding('$ORG_ID', '$FARM_ID', '$ANIMAL_ID', '$MALE_ID', current_date, current_date + 30, current_date + 280, 'Integration breeding record')")"
+run_as_user "$OWNER_ID" "select public.update_breeding_outcome('$ORG_ID', '$BREEDING_ID', 'confirmed_pregnant', current_date + 30, null)"
+BREEDING_OUTCOME="$(run_as_user "$OWNER_ID" "select outcome from public.breeding_records where id = '$BREEDING_ID' and organization_id = '$ORG_ID'")"
+OTHER_BREEDING_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from public.breeding_records")"
+test "$BREEDING_OUTCOME" = "confirmed_pregnant"
+test "$OTHER_BREEDING_COUNT" = "0"
+
 run_as_user "$OWNER_ID" "select public.record_animal_event('$ORG_ID', '$ANIMAL_ID', 'death', now(), '{}'::jsonb, 'Test death event', null)"
 ANIMAL_STATUS="$(run_as_user "$OWNER_ID" "select status from public.animals where id = '$ANIMAL_ID'")"
 EVENT_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from public.animal_events where organization_id = '$ORG_ID'")"
 AUDIT_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from public.audit_logs where organization_id = '$ORG_ID'")"
 test "$ANIMAL_STATUS" = "deceased"
-test "$EVENT_COUNT" = "2"
+test "$EVENT_COUNT" = "3"
 test "$AUDIT_COUNT" -ge "6"
 
 if run_as_user "$OWNER_ID" "update public.animals set status = 'active' where id = '$ANIMAL_ID'"; then
