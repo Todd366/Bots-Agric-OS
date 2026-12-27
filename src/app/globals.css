@@ -149,3 +149,21 @@
 .growth-series-label small,.growth-series-value small{font-size:10px;color:var(--muted)}
 .growth-series svg{width:100%;height:32px;color:var(--green);overflow:visible}
 @media(max-width:560px){.growth-form{grid-template-columns:1fr}.growth-full-field{grid-column:auto}.growth-form-actions{align-items:stretch;flex-direction:column}.growth-series{grid-template-columns:1fr 100px}.growth-series svg{grid-column:2;grid-row:1/3}.growth-series-value{grid-column:1}}
+
+.finance-page{display:flex;flex-direction:column;gap:18px}
+.finance-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:18px}
+.finance-form label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:11px;font-weight:600}
+.finance-form input,.finance-form select{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);padding:10px;font:12px 'DM Sans',sans-serif}
+.finance-full-field{grid-column:1/-1}
+.finance-form-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.finance-form-actions span{font-size:10px;color:var(--muted)}
+.finance-form-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:9px 13px;border:0;border-radius:8px;background:var(--green);color:white;font:600 11px 'DM Sans',sans-serif;cursor:pointer}
+.finance-income{color:#247044!important;display:inline-flex;align-items:center;gap:3px}
+.finance-expense{color:#a3382d!important;display:inline-flex;align-items:center;gap:3px}
+.finance-year-list{display:grid;gap:10px;margin-top:18px}
+.finance-year{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.finance-year:last-child{border-bottom:0}
+.finance-year div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.finance-year b{font-size:12px;overflow-wrap:anywhere}
+.finance-year small{font-size:10px;color:var(--muted)}
+@media(max-width:560px){.finance-form{grid-template-columns:1fr}.finance-full-field{grid-column:auto}.finance-form-actions{align-items:stretch;flex-direction:column}.finance-year{grid-template-columns:repeat(2,minmax(0,1fr))}}
