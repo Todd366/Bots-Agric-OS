@@ -13,7 +13,8 @@ Bots Agric OS is being built for farms, farmers' groups and central administrato
 - **Poultry:** flock placement as day 1, live bird counts, mortality, vaccination, feed costs, weight samples, transfers and slaughter.
 - **Farm finance:** append-only income and expense ledger, farm allocation and full-ledger monthly/annual summaries.
 - **Reports:** organisation-scoped CSV exports for livestock, health, breeding, poultry, growth and authorised finance data.
-- **Team & access:** self-registration, organisation directory, role assignment, access deactivation and protected owner/admin controls.
+- **Farm settings:** create and edit multiple farm locations within one organisation, with inactive locations retained for historical visibility.
+- **Team & access:** self-registration, email invitations, organisation directory, role assignment, access deactivation and protected owner/admin controls.
 - **Audit history:** owner/admin review of database-triggered before/after snapshots.
 
 ## Technology
