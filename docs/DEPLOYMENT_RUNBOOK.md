@@ -24,6 +24,7 @@ Create a dedicated Supabase project for Bots Agric OS. Do not reuse an unrelated
 3. Set the application environment variables:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+   - `NEXT_PUBLIC_SITE_URL` — the HTTPS origin of the deployed application.
    - `SUPABASE_SECRET_KEY` — server-side only, required for email invitations.
 4. Keep the secret key out of source control, browser code, build output and all `NEXT_PUBLIC_*` variables.
 5. Review all SQL files in `supabase/migrations/` and apply them in ascending filename order using the Supabase SQL Editor or the approved migration workflow.
