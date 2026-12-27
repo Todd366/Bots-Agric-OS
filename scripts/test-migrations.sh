@@ -13,7 +13,12 @@ OWNER_ID="10000000-0000-4000-8000-000000000001"
 OTHER_ID="10000000-0000-4000-8000-000000000002"
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "insert into auth.users(id) values ('$OWNER_ID'), ('$OTHER_ID');"
 
-run_as_user() {\n  local user_id="$1"; shift\n  psql "$DATABASE_URL" -qAt -v ON_ERROR_STOP=1 -c "set role authenticated; select set_config('request.jwt.claim.sub', '$user_id', false); $*" | tail -n 1\n}\n\nWORKSPACE_RESULT="$(run_as_user "$OWNER_ID" "select organization_id::text || '|' || farm_id::text from public.create_workspace('Integration Test Group','Integration Farm','Kgatleng','Mochudi')")"
+run_as_user() {
+  local user_id="$1"; shift
+  psql "$DATABASE_URL" -qAt -v ON_ERROR_STOP=1 -c "set role authenticated; select set_config('request.jwt.claim.sub', '$user_id', false); $*" | tail -n 1
+}
+
+WORKSPACE_RESULT="$(run_as_user "$OWNER_ID" "select organization_id::text || '|' || farm_id::text from public.create_workspace('Integration Test Group','Integration Farm','Kgatleng','Mochudi')")"
 IFS='|' read -r ORG_ID FARM_ID <<< "$WORKSPACE_RESULT"
 test -n "$ORG_ID"
 test -n "$FARM_ID"
