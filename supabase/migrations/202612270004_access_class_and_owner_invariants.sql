@@ -109,7 +109,7 @@ returns trigger
 language plpgsql
 security invoker
 set search_path = ''
-as $
+as $$
 declare
   v_other_active_owners integer;
   v_removes_active_owner boolean := false;
