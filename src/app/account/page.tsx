@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, Copy, ShieldCheck, UserCircle } from "lucide-react";
+import { ArrowLeft, ShieldCheck, UserCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function AccountPage({
