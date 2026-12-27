@@ -44,6 +44,10 @@ async function xlsxResponse(dataset: string, headers: string[], rows: CsvRow[]) 
     views: [{ state: "frozen", ySplit: 1 }],
     properties: { defaultRowHeight: 18 },
   });
+  sheet.columns = headers.map((header, index) => ({
+    key: `column_${index + 1}`,
+    width: Math.min(34, Math.max(13, header.length + 3)),
+  }));
   sheet.addRow(headers);
   sheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
   sheet.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF173B32" } };
@@ -51,10 +55,6 @@ async function xlsxResponse(dataset: string, headers: string[], rows: CsvRow[]) 
   sheet.getRow(1).height = 32;
   for (const row of rows) sheet.addRow(row.map((value) => value == null ? "" : value));
   sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: headers.length } };
-  sheet.columns = headers.map((header, index) => ({
-    key: `column_${index + 1}`,
-    width: Math.min(34, Math.max(13, header.length + 3)),
-  }));
   for (let rowIndex = 2; rowIndex <= sheet.rowCount; rowIndex += 1) {
     if (rowIndex % 2 === 0) {
       sheet.getRow(rowIndex).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF3F6F4" } };
@@ -105,9 +105,9 @@ async function pdfResponse(dataset: string, headers: string[], rows: CsvRow[]) {
         borderColor: rgb(0.82, 0.85, 0.83), borderWidth: 0.25,
       });
       values.forEach((value, index) => {
-        const raw = value == null ? "" : String(value).replace(/[\\r\\n\\t]+/g, " ");
+        const raw = value == null ? "" : String(value).normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").replace(/[\\r\\n\\t]+/g, " ").replace(/[^\\x20-\\x7E]/g, "?");
         const maxChars = Math.max(5, Math.floor((columnWidth - 7) / (fontSize * 0.53)));
-        const text = raw.length > maxChars ? raw.slice(0, maxChars - 1) + "…" : raw;
+        const text = raw.length > maxChars ? raw.slice(0, maxChars - 3) + "..." : raw;
         page.drawText(text, {
           x: margin + index * columnWidth + 3,
           y: y + 4,
