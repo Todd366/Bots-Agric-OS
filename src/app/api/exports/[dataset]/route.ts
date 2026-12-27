@@ -88,6 +88,28 @@ export async function GET(
       rows.push(...page.map((item) => [item.animal_id, item.measured_at, item.weight_kg, item.body_condition_score, item.notes]));
       if (page.length < PAGE_SIZE) break;
     }
+  } else if (dataset === "poultry-batches") {
+    headers = ["Batch code", "Farm ID", "Production type", "Breed", "Placement date", "Initial birds", "Live birds", "Mortality", "Slaughter", "Feed cost", "Age days", "Status"];
+    for (let offset = 0; offset < MAX_ROWS; offset += PAGE_SIZE) {
+      const { data, error } = await workspace.supabase.from("poultry_batch_summary")
+        .select("batch_code, farm_id, production_type, breed, placed_on, initial_count, live_count, mortality_count, slaughter_count, feed_cost_total, age_days, current_status")
+        .eq("organization_id", workspace.organization.id).order("placed_on").range(offset, offset + PAGE_SIZE - 1);
+      if (error) return failed("Could not export poultry batches.", 500);
+      const page = data ?? [];
+      rows.push(...page.map((item) => [item.batch_code, item.farm_id, item.production_type, item.breed, item.placed_on, item.initial_count, item.live_count, item.mortality_count, item.slaughter_count, item.feed_cost_total, item.age_days, item.current_status]));
+      if (page.length < PAGE_SIZE) break;
+    }
+  } else if (dataset === "poultry-events") {
+    headers = ["Batch code", "Event type", "Event date", "Day number", "Bird quantity", "Cost", "Average weight kg", "Medicine", "Dosage", "Notes"];
+    for (let offset = 0; offset < MAX_ROWS; offset += PAGE_SIZE) {
+      const { data, error } = await workspace.supabase.from("poultry_batch_event_timeline")
+        .select("batch_code, event_type, event_date, day_number, quantity, cost, average_weight_kg, medicine, dosage, notes")
+        .eq("organization_id", workspace.organization.id).order("event_date").range(offset, offset + PAGE_SIZE - 1);
+      if (error) return failed("Could not export poultry events.", 500);
+      const page = data ?? [];
+      rows.push(...page.map((item) => [item.batch_code, item.event_type, item.event_date, item.day_number, item.quantity, item.cost, item.average_weight_kg, item.medicine, item.dosage, item.notes]));
+      if (page.length < PAGE_SIZE) break;
+    }
   } else if (dataset === "finance") {
     headers = ["Farm ID", "Entry type", "Category", "Description", "Amount", "Currency", "Transaction date", "Reference"];
     for (let offset = 0; offset < MAX_ROWS; offset += PAGE_SIZE) {
