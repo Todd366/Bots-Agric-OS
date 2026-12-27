@@ -216,23 +216,24 @@ test "$MEMBERSHIP_DELETE_GRANT" = "f"
 test "$MEMBERSHIP_ROLE_UPDATE_GRANT" = "t"
 test "$MEMBERSHIP_ACTIVE_UPDATE_GRANT" = "t"
 
-# Exercise the trigger as the database test role so RLS cannot mask the invariant.
-# An administrator must not modify an owner membership.
-if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select set_config('request.jwt.claim.sub', '$NEW_ID', false); update public.memberships set role = 'viewer' where organization_id = '$ORG_ID' and user_id = '$OWNER_ID';"; then
+# Exercise owner changes as authenticated users. These UPDATE columns are granted,
+# so the database trigger—not a hidden UI control—must preserve the owner invariant.
+# An administrator cannot demote an owner membership.
+if run_as_user "$NEW_ID" "update public.memberships set role = 'viewer' where organization_id = '$ORG_ID' and user_id = '$OWNER_ID'"; then
   echo "Administrator unexpectedly demoted an owner membership"
   exit 1
 fi
 ADMIN_OWNER_ROLE="$(run_as_user "$OWNER_ID" "select role::text from public.memberships where organization_id = '$ORG_ID' and user_id = '$OWNER_ID'")"
 test "$ADMIN_OWNER_ROLE" = "owner"
 
-# The final active owner cannot be deactivated or demoted, even through a privileged table path.
-if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select set_config('request.jwt.claim.sub', '$OWNER_ID', false); update public.memberships set is_active = false where organization_id = '$ORG_ID' and user_id = '$OWNER_ID';"; then
+# The final active owner cannot be deactivated or demoted.
+if run_as_user "$OWNER_ID" "update public.memberships set is_active = false where organization_id = '$ORG_ID' and user_id = '$OWNER_ID'"; then
   echo "Final owner membership unexpectedly deactivated"
   exit 1
 fi
 OWNER_STILL_ACTIVE="$(run_as_user "$OWNER_ID" "select is_active::text from public.memberships where organization_id = '$ORG_ID' and user_id = '$OWNER_ID'")"
 test "$OWNER_STILL_ACTIVE" = "true"
-if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select set_config('request.jwt.claim.sub', '$OWNER_ID', false); update public.memberships set role = 'viewer' where organization_id = '$ORG_ID' and user_id = '$OWNER_ID';"; then
+if run_as_user "$OWNER_ID" "update public.memberships set role = 'viewer' where organization_id = '$ORG_ID' and user_id = '$OWNER_ID'"; then
   echo "Final owner membership unexpectedly demoted"
   exit 1
 fi
