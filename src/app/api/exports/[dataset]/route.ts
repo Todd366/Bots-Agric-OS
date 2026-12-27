@@ -241,20 +241,34 @@ export async function GET(
   if (farmId) {
     const { data: farm, error: farmError } = await workspace.supabase
       .from("farms").select("id").eq("id", farmId)
-      .eq("organization_id", workspace.organization.id).maybeSingle();
+      .eq("organization_id", workspace.organization.id).eq("is_active", true).maybeSingle();
     if (farmError) return failed("Could not validate the selected farm.", 500);
     if (!farm) return failed("The selected farm is not available in this organisation.", 404);
     if (["health", "growth", "animal-events"].includes(dataset)) {
-      const { data: farmAnimals, error: animalError } = await workspace.supabase
-        .from("animals").select("id").eq("organization_id", workspace.organization.id).eq("farm_id", farmId);
-      if (animalError) return failed("Could not load animals for the selected farm.", 500);
-      farmAnimalIds = (farmAnimals ?? []).map((animal) => animal.id);
+      const ids: string[] = [];
+      for (let offset = 0; offset <= MAX_ROWS; offset += PAGE_SIZE) {
+        const { data: farmAnimals, error: animalError } = await workspace.supabase
+          .from("animals").select("id").eq("organization_id", workspace.organization.id)
+          .eq("farm_id", farmId).order("id").range(offset, offset + PAGE_SIZE - 1);
+        if (animalError) return failed("Could not load animals for the selected farm.", 500);
+        ids.push(...(farmAnimals ?? []).map((animal) => animal.id));
+        if ((farmAnimals ?? []).length < PAGE_SIZE) break;
+      }
+      if (ids.length > MAX_ROWS) return failed("This farm has more than 10,000 linked animals. Narrow the date range or contact an administrator for a scheduled export.", 413);
+      farmAnimalIds = ids;
     }
     if (dataset === "poultry-events") {
-      const { data: farmBatches, error: batchError } = await workspace.supabase
-        .from("poultry_batches").select("id").eq("organization_id", workspace.organization.id).eq("farm_id", farmId);
-      if (batchError) return failed("Could not load poultry batches for the selected farm.", 500);
-      farmPoultryBatchIds = (farmBatches ?? []).map((batch) => batch.id);
+      const ids: string[] = [];
+      for (let offset = 0; offset <= MAX_ROWS; offset += PAGE_SIZE) {
+        const { data: farmBatches, error: batchError } = await workspace.supabase
+          .from("poultry_batches").select("id").eq("organization_id", workspace.organization.id)
+          .eq("farm_id", farmId).order("id").range(offset, offset + PAGE_SIZE - 1);
+        if (batchError) return failed("Could not load poultry batches for the selected farm.", 500);
+        ids.push(...(farmBatches ?? []).map((batch) => batch.id));
+        if ((farmBatches ?? []).length < PAGE_SIZE) break;
+      }
+      if (ids.length > MAX_ROWS) return failed("This farm has more than 10,000 poultry batches. Narrow the date range or contact an administrator for a scheduled export.", 413);
+      farmPoultryBatchIds = ids;
     }
   }
 
