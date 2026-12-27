@@ -15,12 +15,7 @@ const modules = [
   { name: "Reports", detail: "Operational and financial reporting", href: "/reports", icon: ClipboardList, tone: "slate" },
 ];
 
-const metrics = [
-  { label: "Active animals", value: liveMetrics ? liveMetrics.activeAnimals.toLocaleString("en-BW") : "—", note: liveMetrics ? liveMetrics.animals + " total registered" : "Register not connected", icon: Beef },
-  { label: "Health actions due", value: liveMetrics ? liveMetrics.healthDue.toLocaleString("en-BW") : "—", note: liveMetrics ? "Due or overdue records" : "Schedules not connected", icon: HeartPulse },
-  { label: "Breeding records", value: liveMetrics ? liveMetrics.breeding.toLocaleString("en-BW") : "—", note: liveMetrics ? "Recorded breeding events" : "No records loaded", icon: Sprout },
-  { label: "Monthly expenses", value: liveMetrics ? new Intl.NumberFormat("en-BW", { style: "currency", currency: workspace?.organization.currency_code ?? "BWP", maximumFractionDigits: 0 }).format(liveMetrics.monthlyExpenses) : "—", note: liveMetrics ? "Expenses recorded this month" : "Ledger not connected", icon: Coins },
-];
+
 
 export default async function HomePage() {
   const workspace = await getWorkspaceContext();
@@ -37,6 +32,13 @@ export default async function HomePage() {
     ]);
     liveMetrics = { animals: animals ?? 0, activeAnimals: activeAnimals ?? 0, healthDue: healthDue ?? 0, breeding: breeding ?? 0, monthlyExpenses: (expenses ?? []).reduce((sum, item) => sum + Number(item.amount), 0) };
   }
+  const metrics = [
+    { label: "Active animals", value: liveMetrics ? liveMetrics.activeAnimals.toLocaleString("en-BW") : "—", note: liveMetrics ? liveMetrics.animals + " total registered" : "Register not connected", icon: Beef },
+    { label: "Health actions due", value: liveMetrics ? liveMetrics.healthDue.toLocaleString("en-BW") : "—", note: liveMetrics ? "Due or overdue records" : "Schedules not connected", icon: HeartPulse },
+    { label: "Breeding records", value: liveMetrics ? liveMetrics.breeding.toLocaleString("en-BW") : "—", note: liveMetrics ? "Recorded breeding events" : "No records loaded", icon: Sprout },
+    { label: "Monthly expenses", value: liveMetrics ? new Intl.NumberFormat("en-BW", { style: "currency", currency: workspace?.organization.currency_code ?? "BWP", maximumFractionDigits: 0 }).format(liveMetrics.monthlyExpenses) : "—", note: liveMetrics ? "Expenses recorded this month" : "Ledger not connected", icon: Coins },
+  ];
+
   return (
     <main className="app-shell">
       <aside className="sidebar">
