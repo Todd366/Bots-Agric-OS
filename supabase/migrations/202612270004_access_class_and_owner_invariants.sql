@@ -107,9 +107,9 @@ using (
 create or replace function private.guard_membership_owner_invariant()
 returns trigger
 language plpgsql
-security definer
+security invoker
 set search_path = ''
-as $$
+as $
 declare
   v_other_active_owners integer;
   v_removes_active_owner boolean := false;
@@ -139,10 +139,9 @@ begin
       raise exception 'Only an active owner may modify an owner membership' using errcode = '42501';
     end if;
 
-    perform 1
-    from public.organizations o
-    where o.id = old.organization_id
-    for update;
+    perform pg_catalog.pg_advisory_xact_lock(
+      pg_catalog.hashtextextended(old.organization_id::text, 0)
+    );
 
     select count(*)::integer
       into v_other_active_owners
