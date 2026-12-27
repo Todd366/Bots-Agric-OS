@@ -230,7 +230,7 @@ begin
     v_row := v_before;
   end if;
 
-  v_org_id := (v_row ->> 'organization_id')::uuid;
+  v_org_id := case when tg_table_name = 'organizations' then (v_row ->> 'id')::uuid else (v_row ->> 'organization_id')::uuid end;
   v_record_id := coalesce(v_row ->> 'id', v_row ->> 'user_id');
 
   if v_org_id is not null then
@@ -435,3 +435,22 @@ end;
 $$;
 revoke all on function public.register_animal(uuid, uuid, text, text, text, text, public.animal_sex, date, date, numeric, uuid, uuid, text) from public, anon;
 grant execute on function public.register_animal(uuid, uuid, text, text, text, text, public.animal_sex, date, date, numeric, uuid, uuid, text) to authenticated;
+
+
+-- Lifecycle and financial entries are append-only. Corrections are new entries,
+-- while the current animal profile remains editable and fully audited.
+drop policy if exists "operational roles write animal events" on public.animal_events;
+create policy "operational roles append animal events" on public.animal_events
+for insert to authenticated
+with check (private.has_org_access(
+  organization_id,
+  array['owner','admin','farm_manager','worker']::public.member_role[]
+));
+
+drop policy if exists "finance roles write entries" on public.finance_entries;
+create policy "finance roles append entries" on public.finance_entries
+for insert to authenticated
+with check (private.has_org_access(
+  organization_id,
+  array['owner','admin','farm_manager','finance']::public.member_role[]
+));
