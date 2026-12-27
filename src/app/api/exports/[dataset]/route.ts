@@ -237,6 +237,7 @@ export async function GET(
   }
 
   let farmAnimalIds: string[] | null = null;
+  let farmPoultryBatchIds: string[] | null = null;
   if (farmId) {
     const { data: farm, error: farmError } = await workspace.supabase
       .from("farms").select("id").eq("id", farmId)
@@ -248,6 +249,12 @@ export async function GET(
         .from("animals").select("id").eq("organization_id", workspace.organization.id).eq("farm_id", farmId);
       if (animalError) return failed("Could not load animals for the selected farm.", 500);
       farmAnimalIds = (farmAnimals ?? []).map((animal) => animal.id);
+    }
+    if (dataset === "poultry-events") {
+      const { data: farmBatches, error: batchError } = await workspace.supabase
+        .from("poultry_batches").select("id").eq("organization_id", workspace.organization.id).eq("farm_id", farmId);
+      if (batchError) return failed("Could not load poultry batches for the selected farm.", 500);
+      farmPoultryBatchIds = (farmBatches ?? []).map((batch) => batch.id);
     }
   }
 
@@ -333,9 +340,9 @@ export async function GET(
     headers = ["Batch code", "Event type", "Event date", "Day number", "Bird quantity", "Cost", "Average weight kg", "Medicine", "Dosage", "Notes"];
     for (let offset = 0; offset < MAX_ROWS; offset += PAGE_SIZE) {
       const query = workspace.supabase.from("poultry_batch_event_timeline")
-        .select("batch_code, event_type, event_date, day_number, quantity, cost, average_weight_kg, medicine, dosage, notes")
+        .select("batch_id, batch_code, event_type, event_date, day_number, quantity, cost, average_weight_kg, medicine, dosage, notes")
         .eq("organization_id", workspace.organization.id).order("event_date");
-      if (farmId) query.eq("farm_id", farmId);
+      if (farmId) query.in("batch_id", farmPoultryBatchIds ?? []);
       if (fromDate) query.gte("event_date", fromDate);
       if (toDate) query.lte("event_date", toDate);
       const { data, error } = await query.range(offset, offset + PAGE_SIZE - 1);
