@@ -6,7 +6,7 @@ import { registerAnimal } from "./actions";
 const errors: Record<string, string> = {
   invalid: "Check the required fields and entered values.",
   farm: "The selected farm is not available in this organisation.",
-  duplicate: "That animal tag already exists on this farm.",
+  duplicate: "That animal tag already exists in this organisation.",
   save: "The animal could not be saved. Check the database migration and your role permissions.",
 };
 
@@ -18,10 +18,11 @@ export default async function LivestockPage({ searchParams }: { searchParams: Pr
     return <main className="module-page"><Link href="/" className="back-link"><ArrowLeft size={16} /> Back to overview</Link><section className="module-panel"><h1>Livestock register</h1><p>Connect the dedicated Supabase project before registering animals.</p><Link href="/setup" className="primary-link">Configure workspace</Link></section></main>;
   }
 
-  const [{ data: animals, error: animalsError }, { count: totalCount }, { count: activeCount }] = await Promise.all([
+  const [{ data: animals, error: animalsError }, { count: totalCount }, { count: activeCount }, { data: parentCandidates }] = await Promise.all([
     workspace.supabase.from("animals").select("id, tag_number, name, species, breed, sex, status, date_of_birth, farm_id, created_at").eq("organization_id", workspace.organization.id).order("created_at", { ascending: false }).limit(100),
     workspace.supabase.from("animals").select("id", { count: "exact", head: true }).eq("organization_id", workspace.organization.id),
     workspace.supabase.from("animals").select("id", { count: "exact", head: true }).eq("organization_id", workspace.organization.id).eq("status", "active"),
+    workspace.supabase.from("animals").select("id, tag_number, species, sex").eq("organization_id", workspace.organization.id).eq("status", "active").order("tag_number").limit(500),
   ]);
 
   const farmNames = new Map(workspace.farms.map((farm) => [farm.id, farm.name]));
@@ -52,6 +53,8 @@ export default async function LivestockPage({ searchParams }: { searchParams: Pr
           <label>Breed<input name="breed" maxLength={100} placeholder="Breed or variety" /></label>
           <label>Sex<select name="sex" defaultValue="unknown"><option value="unknown">Unknown</option><option value="female">Female</option><option value="male">Male</option></select></label>
           <label>Date of birth<input name="dateOfBirth" type="date" /></label>
+          <label>Mother (dam)<select name="motherId" defaultValue=""><option value="">Not recorded</option>{(parentCandidates ?? []).filter((animal) => animal.sex === "female").map((animal) => <option key={animal.id} value={animal.id}>{animal.tag_number} · {animal.species}</option>)}</select></label>
+          <label>Father (sire)<select name="fatherId" defaultValue=""><option value="">Not recorded</option>{(parentCandidates ?? []).filter((animal) => animal.sex === "male").map((animal) => <option key={animal.id} value={animal.id}>{animal.tag_number} · {animal.species}</option>)}</select></label>
           <label>Acquisition date<input name="acquiredAt" type="date" /></label>
           <label>Purchase price ({workspace.organization.currency_code})<input name="acquisitionPrice" type="number" min="0" step="0.01" inputMode="decimal" placeholder="0.00" /></label>
           <label className="full-field">Notes<textarea name="notes" rows={3} maxLength={2000} placeholder="Identification marks, source, documents or other relevant notes..." /></label>
