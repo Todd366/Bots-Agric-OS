@@ -149,8 +149,12 @@ for all to authenticated
 using (private.has_org_access(organization_id, array['owner','admin','farm_manager','worker']::public.member_role[]))
 with check (private.has_org_access(organization_id, array['owner','admin','farm_manager','worker']::public.member_role[]));
 
-create policy "organisation members read finance" on public.finance_entries
-for select to authenticated using (private.has_org_access(organization_id));
+drop policy if exists "organisation members read finance" on public.finance_entries;
+create policy "finance roles read entries" on public.finance_entries
+for select to authenticated using (private.has_org_access(
+  organization_id,
+  array['owner','admin','farm_manager','finance']::public.member_role[]
+));
 create policy "finance roles write entries" on public.finance_entries
 for all to authenticated
 using (private.has_org_access(organization_id, array['owner','admin','farm_manager','finance']::public.member_role[]))
