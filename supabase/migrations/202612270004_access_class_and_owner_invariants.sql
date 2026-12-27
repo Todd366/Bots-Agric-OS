@@ -165,6 +165,10 @@ end;
 $$;
 revoke all on function private.guard_membership_owner_invariant() from public, anon, authenticated;
 
+-- Allow membership DELETE statements to reach the RLS policy and owner guard.
+-- The trigger blocks removal of the final active owner; RLS controls who may delete other rows.
+grant delete on table public.memberships to authenticated;
+
 drop trigger if exists memberships_owner_invariant on public.memberships;
 create trigger memberships_owner_invariant
 before update or delete on public.memberships
