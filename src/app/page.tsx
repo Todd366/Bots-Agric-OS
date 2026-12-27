@@ -5,7 +5,7 @@ import { switchWorkspace } from "./workspace/actions";
 import {
   Activity, ArrowRight, ArrowUpRight, Beef, Bird, CalendarDays,
   ClipboardList, Coins, Egg, FileClock, HeartPulse, Leaf, Scale, ShieldCheck, Sprout,
-  Users, Wheat,
+  Users, UserCircle, Wheat,
 } from "lucide-react";
 
 const modules = [
@@ -58,6 +58,7 @@ export default async function HomePage() {
           {modules.map((m) => <Link className="nav-item" href={m.href} key={m.href}><m.icon size={17} /> {m.name}</Link>)}
           <div className="nav-divider" />
           <Link className="nav-item" href="/team"><Users size={17} /> Team & access</Link>
+          {workspace && <Link className="nav-item" href="/account"><UserCircle size={17} /> My account</Link>}
           {workspace && ["owner", "admin"].includes(workspace.membership.role) && <Link className="nav-item" href="/audit"><FileClock size={17} /> Audit history</Link>}
           <Link className="nav-item" href="/settings"><ShieldCheck size={17} /> Settings</Link>
         </nav>
