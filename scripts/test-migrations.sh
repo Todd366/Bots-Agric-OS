@@ -61,6 +61,10 @@ HEALTH_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from public.health_reco
 OTHER_HEALTH_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from public.health_records")"
 test "$HEALTH_COUNT" = "1"
 test "$OTHER_HEALTH_COUNT" = "0"
+if run_as_user "$OWNER_ID" "update public.health_records set notes = 'tampered' where organization_id = '$ORG_ID'"; then
+  echo "Health history unexpectedly allowed an update"
+  exit 1
+fi
 
 run_as_user "$OWNER_ID" "insert into public.health_records(organization_id, animal_id, record_type, treatment_name, administered_at, next_due_at, administered_by) values ('$ORG_ID', '$ANIMAL_ID', 'vaccination', 'Overdue booster', now() - interval '1 year', now() - interval '1 day', '$OWNER_ID')"
 OVERDUE_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from public.health_schedule where organization_id = '$ORG_ID' and due_status = 'overdue'")"
@@ -82,6 +86,10 @@ WEIGHT_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from public.weight_reco
 OTHER_WEIGHT_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from public.weight_records")"
 test "$WEIGHT_COUNT" = "1"
 test "$OTHER_WEIGHT_COUNT" = "0"
+if run_as_user "$OWNER_ID" "update public.weight_records set weight_kg = 1 where organization_id = '$ORG_ID'"; then
+  echo "Weight history unexpectedly allowed an update"
+  exit 1
+fi
 
 POULTRY_BATCH_ID="$(run_as_user "$OWNER_ID" "select public.register_poultry_batch('$ORG_ID', '$FARM_ID', 'BROILER-TEST-001', 'broiler', 'Cobb 500', current_date - 42, 100, 'Test hatchery', 35.00, 'Integration batch')")"
 run_as_user "$WORKER_ID" "select public.record_poultry_batch_event('$ORG_ID', '$POULTRY_BATCH_ID', 'mortality', current_date - 40, 2, null, null, null, null, 'Two early losses')"
@@ -97,6 +105,10 @@ POULTRY_STATUS="$(run_as_user "$OWNER_ID" "select current_status from public.pou
 POULTRY_FINAL_COUNT="$(run_as_user "$OWNER_ID" "select live_count::text from public.poultry_batch_summary where id = '$POULTRY_BATCH_ID'")"
 test "$POULTRY_STATUS" = "completed"
 test "$POULTRY_FINAL_COUNT" = "0"
+if run_as_user "$OWNER_ID" "update public.poultry_batches set initial_count = 999 where id = '$POULTRY_BATCH_ID'"; then
+  echo "Poultry batch headcount unexpectedly allowed a direct update"
+  exit 1
+fi
 
 if run_as_user "$WORKER_ID" "insert into public.poultry_batch_events(organization_id, batch_id, event_type, event_date, quantity, recorded_by) values ('$ORG_ID', '$POULTRY_BATCH_ID', 'mortality', current_date, 1, '$WORKER_ID')"; then
   echo "Direct poultry event insertion unexpectedly succeeded"
@@ -120,7 +132,10 @@ if run_as_user "$OWNER_ID" "update public.animals set status = 'active' where id
   exit 1
 fi
 
-run_as_user "$OWNER_ID" "update public.animal_events set notes = 'tampered' where animal_id = '$ANIMAL_ID' and event_type = 'purchase'"
+if run_as_user "$OWNER_ID" "update public.animal_events set notes = 'tampered' where animal_id = '$ANIMAL_ID' and event_type = 'purchase'"; then
+  echo "Animal event history unexpectedly allowed an update"
+  exit 1
+fi
 INITIAL_EVENT_NOTE="$(run_as_user "$OWNER_ID" "select notes from public.animal_events where animal_id = '$ANIMAL_ID' and event_type = 'purchase'")"
 test "$INITIAL_EVENT_NOTE" = "Initial registration"
 
@@ -132,7 +147,10 @@ test "$MEDIA_COUNT" = "1"
 test "$OTHER_MEDIA_COUNT" = "0"
 
 run_as_user "$OWNER_ID" "insert into public.finance_entries(organization_id, farm_id, entry_type, category, description, amount, occurred_on, recorded_by) values ('$ORG_ID', '$FARM_ID', 'expense', 'feed', 'Integration feed purchase', 125.50, current_date, '$OWNER_ID')"
-run_as_user "$OWNER_ID" "update public.finance_entries set amount = 1 where organization_id = '$ORG_ID' and description = 'Integration feed purchase'"
+if run_as_user "$OWNER_ID" "update public.finance_entries set amount = 1 where organization_id = '$ORG_ID' and description = 'Integration feed purchase'"; then
+  echo "Finance ledger unexpectedly allowed an update"
+  exit 1
+fi
 FINANCE_AMOUNT="$(run_as_user "$OWNER_ID" "select amount::text from public.finance_entries where organization_id = '$ORG_ID' and description = 'Integration feed purchase'")"
 test "$FINANCE_AMOUNT" = "125.50"
 MONTH_EXPENSE="$(run_as_user "$OWNER_ID" "select expense_total::text from public.finance_monthly_summary where organization_id = '$ORG_ID' and month_start = date_trunc('month', current_date)::date")"
