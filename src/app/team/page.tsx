@@ -57,7 +57,7 @@ export default async function TeamPage({
     {updated && <div className="success-banner" role="status">Membership settings updated and audit history recorded.</div>}
     {invited && <div className="success-banner" role="status">Invitation email sent and organisation membership created. The invited person must accept the email link before signing in.</div>}
     {error === "membership-after-invite" && <div className="auth-error" role="alert">The invitation email was sent, but membership assignment did not finish. Add the invited account manually using this user ID: <code>{userId ?? "unavailable"}</code></div>}
-    {error && <div className="auth-error" role="alert">{errors[error] ?? "An error occurred."}</div>}
+    {error && error !== "membership-after-invite" && <div className="auth-error" role="alert">{errors[error] ?? "An error occurred."}</div>}
     {(membershipError || profileError) && <div className="auth-error" role="alert">The team directory could not be fully loaded. Check profile access and membership policies.</div>}
 
     <div className="livestock-stats">
@@ -81,7 +81,7 @@ export default async function TeamPage({
           <button type="submit">Add existing account <UserPlus size={15} /></button>
         </form>
       </details>
-      <p className="team-access-note">Invitations are sent by Supabase Auth from a trusted server-only secret key. The role is assigned in the organisation database, not in editable user metadata. Existing registered accounts should use the secondary workflow.</p>
+      <p className="team-access-note">Invitations are sent by Supabase Auth from a trusted server-only secret key. Configure custom SMTP before inviting ordinary client addresses. The role is assigned in the organisation database, not in editable user metadata. Existing registered accounts should use the secondary workflow.</p>
     </section>}
 
     <section className="module-panel">
