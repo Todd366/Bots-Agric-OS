@@ -1,5 +1,5 @@
 import { getWorkspaceContext } from "@/lib/workspace";
-import ExcelJS from "exceljs";
+import { strToU8, zipSync } from "fflate";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 
 type CsvValue = string | number | null | undefined;
@@ -34,35 +34,88 @@ function exportFilename(dataset: string, format: string) {
   return `bots-agric-${dataset}-${new Date().toISOString().slice(0, 10)}.${format}`;
 }
 
-async function xlsxResponse(dataset: string, headers: string[], rows: CsvRow[]) {
-  const workbook = new ExcelJS.Workbook();
-  workbook.creator = "Bots Agric OS";
-  workbook.created = new Date();
-  workbook.subject = `Organisation report: ${dataset}`;
-  workbook.company = "Bots Agric OS";
-  const sheet = workbook.addWorksheet(dataset.slice(0, 31), {
-    views: [{ state: "frozen", ySplit: 1 }],
-    properties: { defaultRowHeight: 18 },
-  });
-  sheet.columns = headers.map((header, index) => ({
-    key: `column_${index + 1}`,
-    width: Math.min(34, Math.max(13, header.length + 3)),
-  }));
-  sheet.addRow(headers);
-  sheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
-  sheet.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF173B32" } };
-  sheet.getRow(1).alignment = { vertical: "middle", wrapText: true };
-  sheet.getRow(1).height = 32;
-  for (const row of rows) sheet.addRow(row.map((value) => value == null ? "" : value));
-  sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: headers.length } };
-  for (let rowIndex = 2; rowIndex <= sheet.rowCount; rowIndex += 1) {
-    if (rowIndex % 2 === 0) {
-      sheet.getRow(rowIndex).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF3F6F4" } };
-    }
-    sheet.getRow(rowIndex).alignment = { vertical: "top", wrapText: true };
+
+function xmlEscape(value: string): string {
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;");
+}
+
+function excelColumn(index: number): string {
+  let number = index + 1;
+  let label = "";
+  while (number > 0) {
+    const remainder = (number - 1) % 26;
+    label = String.fromCharCode(65 + remainder) + label;
+    number = Math.floor((number - 1) / 26);
   }
-  const buffer = await workbook.xlsx.writeBuffer();
-  return new Response(new Uint8Array(buffer), {
+  return label;
+}
+
+function xlsxResponse(dataset: string, headers: string[], rows: CsvRow[]) {
+  const allRows: CsvRow[] = [headers, ...rows];
+  const lastColumn = excelColumn(Math.max(headers.length - 1, 0));
+  const lastRow = Math.max(1, allRows.length);
+  const columnWidths = headers.map((header, index) =>
+    `<col min="${index + 1}" max="${index + 1}" width="${Math.min(34, Math.max(13, header.length + 3))}" customWidth="1"/>`,
+  ).join("");
+  const sheetRows = allRows.map((row, rowIndex) => {
+    const cells = row.map((value, columnIndex) => {
+      const reference = `${excelColumn(columnIndex)}${rowIndex + 1}`;
+      const style = rowIndex === 0 ? 1 : rowIndex % 2 === 0 ? 2 : 0;
+      if (typeof value === "number" && Number.isFinite(value)) {
+        return `<c r="${reference}" s="${style}"><v>${value}</v></c>`;
+      }
+      const text = value == null ? "" : String(value);
+      return `<c r="${reference}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${xmlEscape(text)}</t></is></c>`;
+    }).join("");
+    return `<row r="${rowIndex + 1}">${cells}</row>`;
+  }).join("");
+
+  const safeSheetName = dataset.replace(/[\\\\/*?:\\[\\]]/g, "_").slice(0, 31) || "Report";
+  const files: Record<string, Uint8Array> = {
+    "[Content_Types].xml": strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      '<Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+      '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+      '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+      '</Types>'),
+    "_rels/.rels": strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+      '</Relationships>'),
+    "xl/workbook.xml": strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+      `<sheets><sheet name="${xmlEscape(safeSheetName)}" sheetId="1" r:id="rId1"/></sheets></workbook>`),
+    "xl/_rels/workbook.xml.rels": strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+      '</Relationships>'),
+    "xl/styles.xml": strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<fonts count="2"><font><sz val="10"/><name val="Arial"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="10"/><name val="Arial"/></font></fonts>' +
+      '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
+      '<fill><patternFill patternType="solid"><fgColor rgb="FF173B32"/><bgColor indexed="64"/></patternFill></fill>' +
+      '<fill><patternFill patternType="solid"><fgColor rgb="FFF3F6F4"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+      '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+      '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+      '<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+      '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>' +
+      '<xf numFmtId="0" fontId="0" fillId="3" borderId="0" xfId="0" applyFill="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs>' +
+      '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'),
+    "xl/worksheets/sheet1.xml": strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      `<dimension ref="A1:${lastColumn}${lastRow}"/>` +
+      '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+      '<sheetFormatPr defaultRowHeight="18"/>' +
+      `<cols>${columnWidths}</cols><sheetData>${sheetRows}</sheetData><autoFilter ref="A1:${lastColumn}${lastRow}"/></worksheet>`),
+  };
+  const zipped = zipSync(files, { level: 6 });
+  const body = new ArrayBuffer(zipped.byteLength);
+  new Uint8Array(body).set(zipped);
+  return new Response(body, {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       "Content-Disposition": `attachment; filename="${exportFilename(dataset, "xlsx")}"`,
