@@ -6,6 +6,8 @@ const datasets = [
   { id: "animals", title: "Livestock register", description: "Animal identities, status, acquisition details and farm references." },
   { id: "health", title: "Health & vaccination", description: "Treatments, medicines, administration dates and scheduled follow-ups." },
   { id: "breeding", title: "Breeding records", description: "Parent references, breeding dates, expected dates and outcomes." },
+  { id: "poultry-batches", title: "Poultry batch summary", description: "Placement date, live bird count, mortality, slaughter and batch age." },
+  { id: "poultry-events", title: "Poultry lifecycle events", description: "Day-by-day vaccination, feed, weight, mortality and slaughter events." },
   { id: "growth", title: "Growth & weights", description: "Individual measurements and body condition records." },
   { id: "finance", title: "Financial ledger", description: "Income and expenses. Visible only to authorised finance roles." },
 ];
