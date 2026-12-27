@@ -190,4 +190,19 @@ if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "update public.audit_logs set acti
   exit 1
 fi
 
-echo "Database integration checks passed: migrations, RLS isolation, atomic workspace creation, livestock registration, event/audit recording, private storage, immutable audit history."
+# Farm-level assignment narrows an ordinary member's operational visibility.
+run_as_user "$OWNER_ID" "insert into public.farm_memberships(organization_id, farm_id, user_id, assigned_by) values ('$ORG_ID', '$FARM_ID', '$WORKER_ID', '$OWNER_ID')"
+WORKER_FARM_COUNT="$(run_as_user "$WORKER_ID" "select count(*) from public.farms where organization_id = '$ORG_ID'")"
+WORKER_SCOPED_ANIMAL_COUNT="$(run_as_user "$WORKER_ID" "select count(*) from public.animals where organization_id = '$ORG_ID'")"
+WORKER_SCOPED_BATCH_COUNT="$(run_as_user "$WORKER_ID" "select count(*) from public.poultry_batch_summary where organization_id = '$ORG_ID'")"
+test "$WORKER_FARM_COUNT" = "1"
+test "$WORKER_SCOPED_ANIMAL_COUNT" = "1"
+test "$WORKER_SCOPED_BATCH_COUNT" = "1"
+OWNER_FARM_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from public.farms where organization_id = '$ORG_ID'")"
+test "$OWNER_FARM_COUNT" = "2"
+if run_as_user "$WORKER_ID" "insert into public.farm_memberships(organization_id, farm_id, user_id, assigned_by) values ('$ORG_ID', '$SECOND_FARM_ID', '$WORKER_ID', '$WORKER_ID')"; then
+  echo "Ordinary worker unexpectedly assigned themselves to another farm"
+  exit 1
+fi
+
+echo "Database integration checks passed: migrations, RLS isolation, atomic workspace creation, livestock registration, event/audit recording, private storage, immutable audit history, farm-level assignment isolation."
