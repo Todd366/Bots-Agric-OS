@@ -13,7 +13,8 @@ OWNER_ID="10000000-0000-4000-8000-000000000001"
 OTHER_ID="10000000-0000-4000-8000-000000000002"
 WORKER_ID="10000000-0000-4000-8000-000000000003"
 NEW_ID="10000000-0000-4000-8000-000000000004"
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "insert into auth.users(id, email, raw_user_meta_data) values ('$OWNER_ID', 'owner@example.test', jsonb_build_object('full_name','Test Owner')), ('$OTHER_ID', 'other@example.test', '{}'::jsonb), ('$WORKER_ID', 'worker@example.test', jsonb_build_object('full_name','Test Worker')), ('$NEW_ID', 'new@example.test', jsonb_build_object('full_name','New Member'));"
+FINANCE_ID="10000000-0000-4000-8000-000000000005"
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "insert into auth.users(id, email, raw_user_meta_data) values ('$OWNER_ID', 'owner@example.test', jsonb_build_object('full_name','Test Owner')), ('$OTHER_ID', 'other@example.test', '{}'::jsonb), ('$WORKER_ID', 'worker@example.test', jsonb_build_object('full_name','Test Worker')), ('$NEW_ID', 'new@example.test', jsonb_build_object('full_name','New Member')), ('$FINANCE_ID', 'finance@example.test', jsonb_build_object('full_name','Finance User'));"
 
 run_as_user() {
   local user_id="$1"; shift
@@ -43,6 +44,7 @@ test "$WORKER_PROFILE_NAME" = "Test Worker"
 test "$OTHER_PROFILE_COUNT" = "0"
 
 run_as_user "$OWNER_ID" "select public.add_organization_member('$ORG_ID', '$NEW_ID', 'viewer')"
+run_as_user "$OWNER_ID" "select public.add_organization_member('$ORG_ID', '$FINANCE_ID', 'finance')"
 NEW_ROLE="$(run_as_user "$OWNER_ID" "select role from public.memberships where organization_id = '$ORG_ID' and user_id = '$NEW_ID'")"
 test "$NEW_ROLE" = "viewer"
 run_as_user "$OWNER_ID" "select public.manage_organization_member('$ORG_ID', '$NEW_ID', 'worker', true)"
@@ -179,6 +181,23 @@ OTHER_ORG_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from public.organiza
 OTHER_ANIMAL_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from public.animals")"
 test "$OTHER_ORG_COUNT" = "0"
 test "$OTHER_ANIMAL_COUNT" = "0"
+
+# Financial evidence is private to finance-authorised roles and append-only.
+run_as_user "$OWNER_ID" "insert into storage.objects(id, bucket_id, name) values (2, 'financial-evidence', '$ORG_ID/receipts/test-invoice.pdf')"
+OWNER_FINANCIAL_FILE_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from storage.objects where bucket_id = 'financial-evidence'")"
+FINANCE_FINANCIAL_FILE_COUNT="$(run_as_user "$FINANCE_ID" "select count(*) from storage.objects where bucket_id = 'financial-evidence'")"
+WORKER_FINANCIAL_FILE_COUNT="$(run_as_user "$WORKER_ID" "select count(*) from storage.objects where bucket_id = 'financial-evidence'")"
+test "$OWNER_FINANCIAL_FILE_COUNT" = "1"
+test "$FINANCE_FINANCIAL_FILE_COUNT" = "1"
+test "$WORKER_FINANCIAL_FILE_COUNT" = "0"
+if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "set role authenticated; select set_config('request.jwt.claim.sub', '$WORKER_ID', false); insert into storage.objects(id, bucket_id, name) values (3, 'financial-evidence', '$ORG_ID/receipts/worker-upload.pdf');"; then
+  echo "Worker unexpectedly uploaded financial evidence"
+  exit 1
+fi
+if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "set role authenticated; select set_config('request.jwt.claim.sub', '$FINANCE_ID', false); update storage.objects set name = '$ORG_ID/receipts/replaced.pdf' where id = 2;"; then
+  echo "Financial evidence unexpectedly allowed replacement"
+  exit 1
+fi
 
 OWNER_FILE_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from storage.objects")"
 OTHER_FILE_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from storage.objects")"
