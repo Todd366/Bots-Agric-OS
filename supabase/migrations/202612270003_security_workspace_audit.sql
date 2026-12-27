@@ -844,3 +844,221 @@ from public.finance_entries
 group by organization_id, currency_code, extract(year from occurred_on)::integer;
 
 grant select on public.finance_monthly_summary, public.finance_annual_summary to authenticated;
+
+
+-- Public profile directory exposes only users who share an active organisation.
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  email text,
+  display_name text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.profiles enable row level security;
+
+create or replace function private.can_view_profile(p_target_user_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select
+    (select auth.uid()) is not null
+    and (
+      p_target_user_id = (select auth.uid())
+      or exists (
+        select 1
+        from public.memberships viewer
+        join public.memberships target
+          on target.organization_id = viewer.organization_id
+        where viewer.user_id = (select auth.uid())
+          and viewer.is_active
+          and target.user_id = p_target_user_id
+          and target.is_active
+      )
+    );
+$$;
+revoke all on function private.can_view_profile(uuid) from public, anon;
+grant execute on function private.can_view_profile(uuid) to authenticated;
+
+create policy "users see profiles in shared organisations" on public.profiles
+for select to authenticated using (private.can_view_profile(id));
+grant select on public.profiles to authenticated;
+
+create or replace function private.sync_auth_profile()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into public.profiles(id, email, display_name)
+  values (
+    new.id,
+    new.email,
+    nullif(trim(coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name', '')), '')
+  )
+  on conflict (id) do update
+    set email = excluded.email,
+        display_name = coalesce(excluded.display_name, public.profiles.display_name),
+        updated_at = now();
+  return new;
+end;
+$$;
+revoke all on function private.sync_auth_profile() from public, anon, authenticated;
+
+drop trigger if exists on_auth_user_profile_sync on auth.users;
+create trigger on_auth_user_profile_sync
+after insert or update of email, raw_user_meta_data on auth.users
+for each row execute function private.sync_auth_profile();
+
+insert into public.profiles(id, email, display_name)
+select
+  u.id,
+  u.email,
+  nullif(trim(coalesce(u.raw_user_meta_data ->> 'full_name', u.raw_user_meta_data ->> 'name', '')), '')
+from auth.users u
+on conflict (id) do update
+set email = excluded.email,
+    display_name = coalesce(excluded.display_name, public.profiles.display_name),
+    updated_at = now();
+
+-- Membership permissions are separated by operation. Owner memberships cannot
+-- be created, edited or removed through ordinary team-management operations.
+drop policy if exists "owners and admins manage memberships" on public.memberships;
+create policy "owners and admins add memberships" on public.memberships
+for insert to authenticated
+with check (
+  role <> 'owner'
+  and (
+    private.has_org_access(organization_id, array['owner']::public.member_role[])
+    or (
+      private.has_org_access(organization_id, array['admin']::public.member_role[])
+      and role not in ('admin','owner')
+    )
+  )
+);
+create policy "owners and admins update memberships" on public.memberships
+for update to authenticated
+using (
+  role <> 'owner'
+  and private.has_org_access(organization_id, array['owner','admin']::public.member_role[])
+)
+with check (
+  role <> 'owner'
+  and (user_id <> (select auth.uid()) or is_active)
+  and (
+    private.has_org_access(organization_id, array['owner']::public.member_role[])
+    or (
+      private.has_org_access(organization_id, array['admin']::public.member_role[])
+      and role not in ('admin','owner')
+    )
+  )
+);
+revoke delete on public.memberships from authenticated;
+
+create or replace function public.add_organization_member(
+  p_organization_id uuid,
+  p_user_id uuid,
+  p_role public.member_role
+)
+returns uuid
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_actor_role public.member_role;
+  v_membership_id uuid;
+begin
+  if (select auth.uid()) is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  select m.role into v_actor_role
+  from public.memberships m
+  where m.organization_id = p_organization_id
+    and m.user_id = (select auth.uid())
+    and m.is_active;
+
+  if v_actor_role not in ('owner','admin') then
+    raise exception 'Only owners and admins can add members' using errcode = '42501';
+  end if;
+  if p_user_id is null or p_role is null or p_role = 'owner' then
+    raise exception 'Choose an existing account and a non-owner role' using errcode = '22023';
+  end if;
+  if v_actor_role = 'admin' and p_role = 'admin' then
+    raise exception 'Admins cannot create another admin' using errcode = '42501';
+  end if;
+
+  insert into public.memberships(organization_id, user_id, role, is_active)
+  values (p_organization_id, p_user_id, p_role, true)
+  returning id into v_membership_id;
+
+  return v_membership_id;
+end;
+$$;
+revoke all on function public.add_organization_member(uuid, uuid, public.member_role) from public, anon;
+grant execute on function public.add_organization_member(uuid, uuid, public.member_role) to authenticated;
+
+create or replace function public.manage_organization_member(
+  p_organization_id uuid,
+  p_user_id uuid,
+  p_role public.member_role,
+  p_is_active boolean
+)
+returns uuid
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_actor_role public.member_role;
+  v_target_role public.member_role;
+  v_membership_id uuid;
+begin
+  if (select auth.uid()) is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  select m.role into v_actor_role
+  from public.memberships m
+  where m.organization_id = p_organization_id
+    and m.user_id = (select auth.uid())
+    and m.is_active;
+
+  if v_actor_role not in ('owner','admin') then
+    raise exception 'Only owners and admins can manage members' using errcode = '42501';
+  end if;
+  if p_user_id = (select auth.uid()) then
+    raise exception 'You cannot change your own role or deactivate your own account' using errcode = '42501';
+  end if;
+  if p_role is null or p_role = 'owner' or p_is_active is null then
+    raise exception 'Invalid membership settings' using errcode = '22023';
+  end if;
+
+  select m.role into v_target_role
+  from public.memberships m
+  where m.organization_id = p_organization_id
+    and m.user_id = p_user_id
+  for update;
+
+  if not found then
+    raise exception 'Member not found in this organisation' using errcode = 'P0002';
+  end if;
+  if v_target_role = 'owner' then
+    raise exception 'Owner access requires a separate ownership transfer' using errcode = '42501';
+  end if;
+  if v_actor_role = 'admin' and (v_target_role = 'admin' or p_role = 'admin') then
+    raise exception 'Admins cannot manage another admin' using errcode = '42501';
+  end if;
+
+  update public.memberships
+  set role = p_role, is_active = p_is_active
+  where organization_id = p_organization_id and user_id = p_user_id
+  returning id into v_membership_id;
+
+  return v_membership_id;
+end;
+$$;
+revoke all on function public.manage_organization_member(uuid, uuid, public.member_role, boolean) from public, anon;
+grant execute on function public.manage_organization_member(uuid, uuid, public.member_role, boolean) to authenticated;
