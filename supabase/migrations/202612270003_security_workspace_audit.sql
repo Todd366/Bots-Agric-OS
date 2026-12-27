@@ -1452,3 +1452,14 @@ revoke all on public.health_schedule, public.finance_monthly_summary,
 grant select on public.health_schedule, public.finance_monthly_summary,
   public.finance_annual_summary, public.poultry_batch_summary,
   public.poultry_batch_event_timeline to authenticated;
+
+
+-- Revoke any project-level default grants before restoring the precise
+-- application permissions for profile, audit, media and poultry tables.
+revoke all on table public.audit_logs, public.profiles, public.animal_media,
+  public.poultry_batches, public.poultry_batch_events
+from anon, authenticated;
+grant select on table public.audit_logs, public.profiles to authenticated;
+grant select, insert, delete on table public.animal_media to authenticated;
+grant select, insert on table public.poultry_batches to authenticated;
+grant select on table public.poultry_batch_events to authenticated;
