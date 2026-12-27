@@ -680,3 +680,129 @@ from public.health_records h
 where h.next_due_at is not null;
 
 grant select on public.health_schedule to authenticated;
+
+
+-- Breeding events validate animal sex and tenant ownership inside PostgreSQL.
+create or replace function public.record_breeding(
+  p_organization_id uuid,
+  p_farm_id uuid,
+  p_female_animal_id uuid,
+  p_male_animal_id uuid,
+  p_breeding_date date,
+  p_expected_check_date date default null,
+  p_expected_birth_date date default null,
+  p_notes text default null
+)
+returns uuid
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_female_sex public.animal_sex;
+  v_male_sex public.animal_sex;
+  v_record_id uuid;
+begin
+  if (select auth.uid()) is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if not private.has_org_access(
+    p_organization_id,
+    array['owner','admin','farm_manager','worker']::public.member_role[]
+  ) then
+    raise exception 'You do not have permission to record breeding events' using errcode = '42501';
+  end if;
+  if p_breeding_date is null then
+    raise exception 'Breeding date is required' using errcode = '22023';
+  end if;
+  if p_expected_check_date is not null and p_expected_check_date < p_breeding_date then
+    raise exception 'Expected check date cannot be before breeding date' using errcode = '22023';
+  end if;
+  if p_expected_birth_date is not null and p_expected_birth_date < p_breeding_date then
+    raise exception 'Expected birth date cannot be before breeding date' using errcode = '22023';
+  end if;
+  if not exists (
+    select 1 from public.farms f
+    where f.id = p_farm_id and f.organization_id = p_organization_id and f.is_active
+  ) then
+    raise exception 'Select an active farm in this organisation' using errcode = '22023';
+  end if;
+
+  select a.sex into v_female_sex
+  from public.animals a
+  where a.id = p_female_animal_id and a.organization_id = p_organization_id
+  for key share;
+  if not found or v_female_sex <> 'female' then
+    raise exception 'Female parent must be a female animal in this organisation' using errcode = '22023';
+  end if;
+
+  if p_male_animal_id is not null then
+    select a.sex into v_male_sex
+    from public.animals a
+    where a.id = p_male_animal_id and a.organization_id = p_organization_id
+    for key share;
+    if not found or v_male_sex <> 'male' then
+      raise exception 'Male parent must be a male animal in this organisation' using errcode = '22023';
+    end if;
+  end if;
+
+  insert into public.breeding_records (
+    organization_id, farm_id, female_animal_id, male_animal_id,
+    breeding_date, expected_check_date, expected_birth_date, outcome,
+    notes, recorded_by
+  ) values (
+    p_organization_id, p_farm_id, p_female_animal_id, p_male_animal_id,
+    p_breeding_date, p_expected_check_date, p_expected_birth_date, 'pending',
+    nullif(trim(p_notes), ''), (select auth.uid())
+  )
+  returning id into v_record_id;
+
+  return v_record_id;
+end;
+$$;
+revoke all on function public.record_breeding(uuid, uuid, uuid, uuid, date, date, date, text) from public, anon;
+grant execute on function public.record_breeding(uuid, uuid, uuid, uuid, date, date, date, text) to authenticated;
+
+create or replace function public.update_breeding_outcome(
+  p_organization_id uuid,
+  p_record_id uuid,
+  p_outcome text,
+  p_checked_at date default null,
+  p_notes text default null
+)
+returns uuid
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_record_id uuid;
+begin
+  if (select auth.uid()) is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if not private.has_org_access(
+    p_organization_id,
+    array['owner','admin','farm_manager','worker']::public.member_role[]
+  ) then
+    raise exception 'You do not have permission to update breeding outcomes' using errcode = '42501';
+  end if;
+  if p_outcome not in ('pending','confirmed_pregnant','not_pregnant','birth','unsuccessful','unknown') then
+    raise exception 'Invalid breeding outcome' using errcode = '22023';
+  end if;
+
+  update public.breeding_records
+  set outcome = p_outcome,
+      checked_at = coalesce(p_checked_at, checked_at),
+      notes = coalesce(nullif(trim(p_notes), ''), notes)
+  where id = p_record_id and organization_id = p_organization_id
+  returning id into v_record_id;
+
+  if v_record_id is null then
+    raise exception 'Breeding record not found in this organisation' using errcode = 'P0002';
+  end if;
+  return v_record_id;
+end;
+$$;
+revoke all on function public.update_breeding_outcome(uuid, uuid, text, date, text) from public, anon;
+grant execute on function public.update_breeding_outcome(uuid, uuid, text, date, text) to authenticated;
