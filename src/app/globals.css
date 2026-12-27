@@ -253,3 +253,8 @@
 
 .banner-actions{display:flex;align-items:center;gap:12px;flex:none}
 @media(max-width:680px){.banner-actions{align-items:flex-start;flex-direction:column;gap:7px}}
+
+.report-export{align-items:center}
+.report-downloads{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.report-downloads .report-download{white-space:nowrap}
+@media(max-width:680px){.report-export{align-items:flex-start}.report-downloads{width:100%;padding-left:0}.report-export{flex-wrap:wrap}.report-export>div:nth-child(2){flex:1 1 calc(100% - 55px)}}
