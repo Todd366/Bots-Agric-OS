@@ -13,7 +13,7 @@ OWNER_ID="10000000-0000-4000-8000-000000000001"
 OTHER_ID="10000000-0000-4000-8000-000000000002"
 WORKER_ID="10000000-0000-4000-8000-000000000003"
 NEW_ID="10000000-0000-4000-8000-000000000004"
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "insert into auth.users(id, email, raw_user_meta_data) values ('$OWNER_ID', 'owner@example.test', '{"full_name":"Test Owner"}'), ('$OTHER_ID', 'other@example.test', '{}'), ('$WORKER_ID', 'worker@example.test', '{"full_name":"Test Worker"}'), ('$NEW_ID', 'new@example.test', '{"full_name":"New Member"}');"
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "insert into auth.users(id, email, raw_user_meta_data) values ('$OWNER_ID', 'owner@example.test', jsonb_build_object('full_name','Test Owner')), ('$OTHER_ID', 'other@example.test', '{}'::jsonb), ('$WORKER_ID', 'worker@example.test', jsonb_build_object('full_name','Test Worker')), ('$NEW_ID', 'new@example.test', jsonb_build_object('full_name','New Member'));"
 
 run_as_user() {
   local user_id="$1"; shift
