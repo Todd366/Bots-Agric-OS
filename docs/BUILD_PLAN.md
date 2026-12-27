@@ -13,6 +13,24 @@
 9. **Administration:** multi-farm overview, role management, audit trail and central controls.
 10. **Hardening:** tests, RLS verification, storage policies, backups, restore drill, monitoring and handover.
 
+
+## Implementation snapshot — 27 December 2026
+
+| Area | Current state | Evidence / boundary |
+|---|---|---|
+| Application foundation | Implemented | Next.js application, TypeScript, Supabase SSR clients and CI workflow. |
+| Authentication | Implemented in code | Email/password sign-in and sign-out. Live Supabase configuration is still pending. |
+| Organisation onboarding | Implemented in migrations | Atomic organisation, owner membership and first-farm creation through a narrowly scoped private database function. |
+| Multi-organisation context | Implemented in code | Membership-scoped workspace loading and organisation switching. |
+| Livestock register | First working slice | Registration, organisation-wide tag uniqueness, parent selection, individual profile, profile edits, private photo upload and lifecycle event history. |
+| Lifecycle integrity | Implemented in migrations | Sale, death, slaughter and transfer events update current status through a controlled database function; direct status edits are blocked. |
+| Health register | First working slice | Vaccination, treatment, check-up, illness and injury entries; follow-up dates; individual animal health history. |
+| Breeding, growth, finance, reports, team administration | Not yet implemented as complete workflows | Initial schema and access policies exist; user-facing workflows and acceptance tests remain. |
+| Production hosting | Not configured | Dedicated Supabase project and Vercel deployment have not been provisioned. |
+| Backups and recovery | Not verified | No backup/restore drill has been demonstrated. |
+
+The status above describes repository implementation, not a live client environment. Database-backed screens require the dedicated Supabase project, applied migrations and configured environment variables before operational use. CI passing does not replace a live Supabase security review or client acceptance test.
+
 ## Data integrity rules
 
 - Never overwrite a historical event to make the current state look correct. Record a correction or a new event.
