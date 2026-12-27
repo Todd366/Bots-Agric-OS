@@ -29,7 +29,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 begin
   update public.memberships
   set farm_access_mode = 'assigned'
@@ -37,7 +37,7 @@ begin
     and user_id = new.user_id;
   return new;
 end;
-$;
+$$;
 
 create trigger farm_assignment_sets_restricted_scope
 after insert on public.farm_memberships
