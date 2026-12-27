@@ -33,6 +33,23 @@ MEMBERSHIP_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from public.members
 test "$MEMBERSHIP_COUNT" = "1"
 run_as_user "$OWNER_ID" "insert into public.memberships(organization_id, user_id, role, is_active) values ('$ORG_ID', '$WORKER_ID', 'worker', true)"
 
+OWNER_PROFILE_EMAIL="$(run_as_user "$OWNER_ID" "select email from public.profiles where id = '$OWNER_ID'")"
+WORKER_PROFILE_NAME="$(run_as_user "$OWNER_ID" "select display_name from public.profiles where id = '$WORKER_ID'")"
+OTHER_PROFILE_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from public.profiles where id = '$OTHER_ID'")"
+test "$OWNER_PROFILE_EMAIL" = "owner@example.test"
+test "$WORKER_PROFILE_NAME" = "Test Worker"
+test "$OTHER_PROFILE_COUNT" = "0"
+
+run_as_user "$OWNER_ID" "select public.add_organization_member('$ORG_ID', '$NEW_ID', 'viewer')"
+NEW_ROLE="$(run_as_user "$OWNER_ID" "select role from public.memberships where organization_id = '$ORG_ID' and user_id = '$NEW_ID'")"
+test "$NEW_ROLE" = "viewer"
+run_as_user "$OWNER_ID" "select public.manage_organization_member('$ORG_ID', '$NEW_ID', 'worker', true)"
+NEW_ROLE="$(run_as_user "$OWNER_ID" "select role from public.memberships where organization_id = '$ORG_ID' and user_id = '$NEW_ID'")"
+test "$NEW_ROLE" = "worker"
+run_as_user "$OWNER_ID" "select public.manage_organization_member('$ORG_ID', '$NEW_ID', 'worker', false)"
+NEW_ACTIVE="$(run_as_user "$OWNER_ID" "select is_active::text from public.memberships where organization_id = '$ORG_ID' and user_id = '$NEW_ID'")"
+test "$NEW_ACTIVE" = "false"
+
 run_as_user "$OWNER_ID" "select public.register_animal('$ORG_ID', '$FARM_ID', 'CATTLE-0001', 'Test Cow', 'Cattle', 'Tswana', 'female', '2024-01-10', '2024-02-01', 3500.00, null, null, 'Integration test animal')"
 
 ANIMAL_ID="$(run_as_user "$OWNER_ID" "select id::text from public.animals where organization_id = '$ORG_ID' and tag_number = 'CATTLE-0001'")"
