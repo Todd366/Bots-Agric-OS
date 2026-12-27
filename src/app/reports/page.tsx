@@ -1,0 +1,34 @@
+import Link from "next/link";
+import { ArrowLeft, Download, FileSpreadsheet, FileText, ShieldCheck } from "lucide-react";
+import { getWorkspaceContext } from "@/lib/workspace";
+
+const datasets = [
+  { id: "animals", title: "Livestock register", description: "Animal identities, status, acquisition details and farm references." },
+  { id: "health", title: "Health & vaccination", description: "Treatments, medicines, administration dates and scheduled follow-ups." },
+  { id: "breeding", title: "Breeding records", description: "Parent references, breeding dates, expected dates and outcomes." },
+  { id: "growth", title: "Growth & weights", description: "Individual measurements and body condition records." },
+  { id: "finance", title: "Financial ledger", description: "Income and expenses. Visible only to authorised finance roles." },
+];
+
+export default async function ReportsPage() {
+  const workspace = await getWorkspaceContext();
+  if (!workspace) {
+    return <main className="module-page"><Link href="/" className="back-link"><ArrowLeft size={16} /> Back to overview</Link><section className="module-panel"><h1>Reports & exports</h1><p>Connect Supabase to export organisation records.</p></section></main>;
+  }
+  const canExportFinance = ["owner", "admin", "farm_manager", "finance"].includes(workspace.membership.role);
+  const available = datasets.filter((item) => item.id !== "finance" || canExportFinance);
+
+  return <main className="module-page reports-page">
+    <Link href="/" className="back-link"><ArrowLeft size={16} /> Back to overview</Link>
+    <div className="livestock-heading"><div><div className="eyebrow">BOTS AGRIC OS / {workspace.organization.name.toUpperCase()}</div><h1>Reports & exports</h1><p>Download organisation records for analysis and management reporting.</p></div><span className="build-status">CSV EXPORTS</span></div>
+    <section className="module-panel">
+      <div className="panel-title"><div><h2>Available data exports</h2><p>Each export is scoped to the active organisation and respects database access policies.</p></div><span className="panel-icon"><FileSpreadsheet size={18} /></span></div>
+      <div className="report-export-list">{available.map((item) => <article className="report-export" key={item.id}><span className="report-export-icon"><FileText size={19} /></span><div><b>{item.title}</b><small>{item.description}</small><small>CSV format · opens in Excel and spreadsheet applications</small></div><a href={"/api/exports/" + item.id} className="report-download"><Download size={15} /> Export CSV</a></article>)}</div>
+    </section>
+    <section className="module-panel report-limit-panel">
+      <div className="panel-title"><div><h2>Export controls</h2><p>Data handling and current export limits.</p></div><span className="panel-icon"><ShieldCheck size={18} /></span></div>
+      <ul className="capability-list"><li><span className="check-mark">✓</span>Organisation-level row access is enforced by Supabase RLS.</li><li><span className="check-mark">✓</span>Financial exports are restricted to owner, admin, farm manager and finance roles.</li><li><span className="check-mark">✓</span>CSV cells are escaped to reduce spreadsheet formula-injection risk.</li><li><span className="check-mark">✓</span>Exports are limited to 10,000 rows per dataset per download.</li></ul>
+      <div className="module-notice"><b>Not yet included</b><p>Formatted PDF reports and native XLSX workbooks are not implemented yet. CSV files open in Excel but do not provide workbook formatting, charts or multiple sheets.</p></div>
+    </section>
+  </main>;
+}
