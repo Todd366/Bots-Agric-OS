@@ -36,7 +36,7 @@ function exportFilename(dataset: string, format: string) {
 
 
 function xmlEscape(value: string): string {
-  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+  return value.replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g, "").replaceAll("&", "&amp;").replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;");
 }
 
@@ -71,7 +71,7 @@ function xlsxResponse(dataset: string, headers: string[], rows: CsvRow[]) {
     return `<row r="${rowIndex + 1}">${cells}</row>`;
   }).join("");
 
-  const safeSheetName = dataset.replace(/[\\\\/*?:\\[\\]]/g, "_").slice(0, 31) || "Report";
+  const safeSheetName = dataset.slice(0, 31) || "Report";
   const files: Record<string, Uint8Array> = {
     "[Content_Types].xml": strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
