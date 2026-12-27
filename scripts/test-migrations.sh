@@ -83,6 +83,30 @@ OTHER_WEIGHT_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from public.weigh
 test "$WEIGHT_COUNT" = "1"
 test "$OTHER_WEIGHT_COUNT" = "0"
 
+POULTRY_BATCH_ID="$(run_as_user "$OWNER_ID" "select public.register_poultry_batch('$ORG_ID', '$FARM_ID', 'BROILER-TEST-001', 'broiler', 'Cobb 500', current_date - 42, 100, 'Test hatchery', 35.00, 'Integration batch')")"
+run_as_user "$WORKER_ID" "select public.record_poultry_batch_event('$ORG_ID', '$POULTRY_BATCH_ID', 'mortality', current_date - 40, 2, null, null, null, null, 'Two early losses')"
+run_as_user "$WORKER_ID" "select public.record_poultry_batch_event('$ORG_ID', '$POULTRY_BATCH_ID', 'vaccination', current_date - 35, 0, 25.00, null, 'Newcastle vaccine', '1 dose', 'First vaccination')"
+POULTRY_LIVE_COUNT="$(run_as_user "$OWNER_ID" "select live_count::text from public.poultry_batch_summary where id = '$POULTRY_BATCH_ID' and organization_id = '$ORG_ID'")"
+POULTRY_AGE_DAYS="$(run_as_user "$OWNER_ID" "select age_days::text from public.poultry_batch_summary where id = '$POULTRY_BATCH_ID'")"
+OTHER_POULTRY_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from public.poultry_batch_summary")"
+test "$POULTRY_LIVE_COUNT" = "98"
+test "$POULTRY_AGE_DAYS" -ge "42"
+test "$OTHER_POULTRY_COUNT" = "0"
+run_as_user "$OWNER_ID" "select public.record_poultry_batch_event('$ORG_ID', '$POULTRY_BATCH_ID', 'slaughter', current_date, 98, null, null, null, null, 'Final slaughter')"
+POULTRY_STATUS="$(run_as_user "$OWNER_ID" "select current_status from public.poultry_batch_summary where id = '$POULTRY_BATCH_ID'")"
+POULTRY_FINAL_COUNT="$(run_as_user "$OWNER_ID" "select live_count::text from public.poultry_batch_summary where id = '$POULTRY_BATCH_ID'")"
+test "$POULTRY_STATUS" = "completed"
+test "$POULTRY_FINAL_COUNT" = "0"
+
+if run_as_user "$WORKER_ID" "insert into public.poultry_batch_events(organization_id, batch_id, event_type, event_date, quantity, recorded_by) values ('$ORG_ID', '$POULTRY_BATCH_ID', 'mortality', current_date, 1, '$WORKER_ID')"; then
+  echo "Direct poultry event insertion unexpectedly succeeded"
+  exit 1
+fi
+if run_as_user "$OWNER_ID" "select public.record_poultry_batch_event('$ORG_ID', '$POULTRY_BATCH_ID', 'mortality', current_date, 1, null, null, null, null, 'Overdraw test')"; then
+  echo "Poultry event exceeded the live count"
+  exit 1
+fi
+
 run_as_user "$OWNER_ID" "select public.record_animal_event('$ORG_ID', '$ANIMAL_ID', 'death', now(), '{}'::jsonb, 'Test death event', null)"
 ANIMAL_STATUS="$(run_as_user "$OWNER_ID" "select status from public.animals where id = '$ANIMAL_ID'")"
 EVENT_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from public.animal_events where organization_id = '$ORG_ID'")"
