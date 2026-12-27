@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getWorkspaceContext } from "@/lib/workspace";
 
-const optionalDate = z.preprocess((value) => value === "" || value === null ? undefined : value, z.string().date().optional());
+const optionalDate = z.preprocess((value) => value === "" || value === null ? undefined : value, z.iso.date().optional());
 const optionalPrice = z.preprocess((value) => value === "" || value === null ? undefined : Number(value), z.number().finite().nonnegative().optional());
 
 const animalSchema = z.object({
