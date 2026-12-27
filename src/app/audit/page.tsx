@@ -21,7 +21,7 @@ export default async function AuditPage() {
   const actorIds = [...new Set((logs ?? []).map((log) => log.actor_id).filter((id): id is string => Boolean(id)))];
   const { data: profiles } = actorIds.length
     ? await workspace.supabase.from("profiles").select("id, email, display_name").in("id", actorIds)
-    : { data: [], error: null };
+    : { data: [] };
   const profileMap = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
   const formatter = new Intl.DateTimeFormat("en-BW", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Gaborone" });
 
