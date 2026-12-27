@@ -91,6 +91,12 @@ run_as_user "$OWNER_ID" "insert into public.finance_entries(organization_id, far
 run_as_user "$OWNER_ID" "update public.finance_entries set amount = 1 where organization_id = '$ORG_ID' and description = 'Integration feed purchase'"
 FINANCE_AMOUNT="$(run_as_user "$OWNER_ID" "select amount::text from public.finance_entries where organization_id = '$ORG_ID' and description = 'Integration feed purchase'")"
 test "$FINANCE_AMOUNT" = "125.50"
+MONTH_EXPENSE="$(run_as_user "$OWNER_ID" "select expense_total::text from public.finance_monthly_summary where organization_id = '$ORG_ID' and month_start = date_trunc('month', current_date)::date")"
+YEAR_EXPENSE="$(run_as_user "$OWNER_ID" "select expense_total::text from public.finance_annual_summary where organization_id = '$ORG_ID' and report_year = extract(year from current_date)::integer")"
+OTHER_FINANCE_SUMMARY_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from public.finance_monthly_summary")"
+test "$MONTH_EXPENSE" = "125.50"
+test "$YEAR_EXPENSE" = "125.50"
+test "$OTHER_FINANCE_SUMMARY_COUNT" = "0"
 
 OTHER_ORG_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from public.organizations")"
 OTHER_ANIMAL_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from public.animals")"
