@@ -627,3 +627,7 @@ grant select, insert, delete on public.animal_media to authenticated;
 drop trigger if exists audit_animal_media on public.animal_media;
 create trigger audit_animal_media after insert or delete on public.animal_media
 for each row execute function private.write_audit_log();
+
+-- Animal identifiers are unique across the entire organisation, not merely within one farm.
+create unique index if not exists animals_organization_tag_number_uidx
+on public.animals(organization_id, tag_number);
