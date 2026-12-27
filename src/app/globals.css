@@ -46,3 +46,9 @@
 .success-banner{border:1px solid #cce5d0;background:#f1faf2;color:#28683a;border-radius:8px;padding:11px 14px;font-size:11px;margin-bottom:14px}
 @media(max-width:800px){.animal-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.animal-form-grid{grid-template-columns:1fr}.livestock-stats{grid-template-columns:1fr}.livestock-heading{display:block}.livestock-heading .build-status{display:inline-block;margin-top:12px}.form-actions{align-items:stretch;flex-direction:column}.form-actions button{justify-content:center}}
+
+.workspace-switcher{display:flex;align-items:center;gap:5px}
+.workspace-switcher select{max-width:170px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink);padding:7px 8px;font:10px 'DM Sans',sans-serif}
+.workspace-switcher button,.signout-button{border:1px solid var(--line);border-radius:7px;background:#fff;color:#526056;padding:7px 9px;font:600 10px 'DM Sans',sans-serif;cursor:pointer}
+.workspace-switcher button:hover,.signout-button:hover{border-color:#9ab9a1;color:var(--green)}
+@media(max-width:650px){.workspace-switcher select{max-width:110px}.connection-label{display:none}}
