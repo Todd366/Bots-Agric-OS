@@ -488,8 +488,8 @@ end;
 $$;
 
   and private.has_animal_farm_access(
-    ((storage.foldername(name))[1])::uuid,
-    ((storage.foldername(name))[2])::uuid
+    case when (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then ((storage.foldername(name))[1])::uuid else null end,
+    case when (storage.foldername(name))[2] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then ((storage.foldername(name))[2])::uuid else null end
   )
 );
 
@@ -699,8 +699,8 @@ end;
 $$;
 
   and private.has_animal_farm_access(
-    ((storage.foldername(name))[1])::uuid,
-    ((storage.foldername(name))[2])::uuid,
+    case when (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then ((storage.foldername(name))[1])::uuid else null end,
+    case when (storage.foldername(name))[2] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then ((storage.foldername(name))[2])::uuid else null end,
     array['owner','admin','farm_manager','veterinarian','worker']::public.member_role[]
   )
 );
@@ -911,8 +911,8 @@ end;
 $$;
 
   and private.has_animal_farm_access(
-    ((storage.foldername(name))[1])::uuid,
-    ((storage.foldername(name))[2])::uuid,
+    case when (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then ((storage.foldername(name))[1])::uuid else null end,
+    case when (storage.foldername(name))[2] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then ((storage.foldername(name))[2])::uuid else null end,
     array['owner','admin','farm_manager','veterinarian','worker']::public.member_role[]
   )
 )
@@ -1120,8 +1120,8 @@ end;
 $$;
 
   and private.has_animal_farm_access(
-    ((storage.foldername(name))[1])::uuid,
-    ((storage.foldername(name))[2])::uuid,
+    case when (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then ((storage.foldername(name))[1])::uuid else null end,
+    case when (storage.foldername(name))[2] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then ((storage.foldername(name))[2])::uuid else null end,
     array['owner','admin','farm_manager','veterinarian','worker']::public.member_role[]
   )
 );
@@ -1332,8 +1332,8 @@ end;
 $$;
 
   and private.has_animal_farm_access(
-    ((storage.foldername(name))[1])::uuid,
-    ((storage.foldername(name))[2])::uuid,
+    case when (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then ((storage.foldername(name))[1])::uuid else null end,
+    case when (storage.foldername(name))[2] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then ((storage.foldername(name))[2])::uuid else null end,
     array['owner','admin','farm_manager','veterinarian','worker']::public.member_role[]
   )
 );
