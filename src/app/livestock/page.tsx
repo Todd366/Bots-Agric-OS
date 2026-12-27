@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Beef, Plus, Search, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Beef, Plus, ShieldCheck } from "lucide-react";
 import { getWorkspaceContext } from "@/lib/workspace";
 import { registerAnimal } from "./actions";
 
