@@ -21,24 +21,27 @@ const modules = [
 
 export default async function HomePage() {
   const workspace = await getWorkspaceContext();
-  let liveMetrics: { activeAnimals: number; animals: number; healthDue: number; breeding: number; monthlyExpenses: number } | null = null;
+  let liveMetrics: { activeAnimals: number; animals: number; healthDue: number; breeding: number; monthlyExpenses: number | null } | null = null;
   if (workspace) {
-    const monthStart = new Date();
-    monthStart.setDate(1);
-    const [{ count: animals }, { count: activeAnimals }, { count: healthDue }, { count: breeding }, { data: expenses }] = await Promise.all([
+    const localDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Gaborone", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    const monthStart = localDate.slice(0, 7) + "-01";
+    const canViewFinance = ["owner", "admin", "farm_manager", "finance"].includes(workspace.membership.role);
+    const [{ count: animals }, { count: activeAnimals }, { count: healthDue }, { count: breeding }, { data: monthlyFinance }] = await Promise.all([
       workspace.supabase.from("animals").select("id", { count: "exact", head: true }).eq("organization_id", workspace.organization.id),
       workspace.supabase.from("animals").select("id", { count: "exact", head: true }).eq("organization_id", workspace.organization.id).eq("status", "active"),
       workspace.supabase.from("health_records").select("id", { count: "exact", head: true }).eq("organization_id", workspace.organization.id).lte("next_due_at", new Date().toISOString()),
       workspace.supabase.from("breeding_records").select("id", { count: "exact", head: true }).eq("organization_id", workspace.organization.id),
-      workspace.supabase.from("finance_entries").select("amount").eq("organization_id", workspace.organization.id).eq("entry_type", "expense").gte("occurred_on", monthStart.toISOString().slice(0, 10)),
+      canViewFinance
+        ? workspace.supabase.from("finance_monthly_summary").select("expense_total").eq("organization_id", workspace.organization.id).eq("month_start", monthStart).maybeSingle()
+        : Promise.resolve({ data: null, error: null }),
     ]);
-    liveMetrics = { animals: animals ?? 0, activeAnimals: activeAnimals ?? 0, healthDue: healthDue ?? 0, breeding: breeding ?? 0, monthlyExpenses: (expenses ?? []).reduce((sum, item) => sum + Number(item.amount), 0) };
+    liveMetrics = { animals: animals ?? 0, activeAnimals: activeAnimals ?? 0, healthDue: healthDue ?? 0, breeding: breeding ?? 0, monthlyExpenses: canViewFinance ? Number(monthlyFinance?.expense_total ?? 0) : null };
   }
   const metrics = [
     { label: "Active animals", value: liveMetrics ? liveMetrics.activeAnimals.toLocaleString("en-BW") : "—", note: liveMetrics ? liveMetrics.animals + " total registered" : "Register not connected", icon: Beef },
     { label: "Health actions due", value: liveMetrics ? liveMetrics.healthDue.toLocaleString("en-BW") : "—", note: liveMetrics ? "Due or overdue records" : "Schedules not connected", icon: HeartPulse },
     { label: "Breeding records", value: liveMetrics ? liveMetrics.breeding.toLocaleString("en-BW") : "—", note: liveMetrics ? "Recorded breeding events" : "No records loaded", icon: Sprout },
-    { label: "Monthly expenses", value: liveMetrics ? new Intl.NumberFormat("en-BW", { style: "currency", currency: workspace?.organization.currency_code ?? "BWP", maximumFractionDigits: 0 }).format(liveMetrics.monthlyExpenses) : "—", note: liveMetrics ? "Expenses recorded this month" : "Ledger not connected", icon: Coins },
+    { label: "Monthly expenses", value: liveMetrics?.monthlyExpenses !== null && liveMetrics ? new Intl.NumberFormat("en-BW", { style: "currency", currency: workspace?.organization.currency_code ?? "BWP", maximumFractionDigits: 0 }).format(liveMetrics.monthlyExpenses) : liveMetrics ? "Restricted" : "—", note: liveMetrics?.monthlyExpenses !== null && liveMetrics ? "Expenses recorded this month" : liveMetrics ? "Requires finance role" : "Ledger not connected", icon: Coins },
   ];
 
   return (
