@@ -32,7 +32,8 @@ export default async function TeamPage({
 }: {
   searchParams: Promise<{ error?: string; added?: string; updated?: string; invited?: string; userId?: string; "farms-updated"?: string }>;
 }) {
-  const { error, added, updated, invited, userId } = await searchParams;\n  const params = await searchParams;
+  const { error, added, updated, invited, userId } = await searchParams;
+  const params = await searchParams;
   const workspace = await getWorkspaceContext();
   if (!workspace) {
     return <main className="module-page"><Link href="/" className="back-link"><ArrowLeft size={16} /> Back to overview</Link><section className="module-panel"><h1>Team & access</h1><p>Connect Supabase to manage organisation memberships.</p></section></main>;
@@ -44,7 +45,18 @@ export default async function TeamPage({
     .eq("organization_id", workspace.organization.id)
     .order("created_at", { ascending: true });
 
-  const { data: farmAssignments } = await workspace.supabase\n    .from("farm_memberships")\n    .select("user_id, farm_id, is_active")\n    .eq("organization_id", workspace.organization.id);\n  const assignedByUser = new Map<string, string[]>();\n  for (const assignment of farmAssignments ?? []) {\n    if (!assignment.is_active) continue;\n    const current = assignedByUser.get(assignment.user_id) ?? [];\n    current.push(assignment.farm_id);\n    assignedByUser.set(assignment.user_id, current);\n  }\n  const userIds = (memberships ?? []).map((member) => member.user_id);
+  const { data: farmAssignments } = await workspace.supabase
+    .from("farm_memberships")
+    .select("user_id, farm_id, is_active")
+    .eq("organization_id", workspace.organization.id);
+  const assignedByUser = new Map<string, string[]>();
+  for (const assignment of farmAssignments ?? []) {
+    if (!assignment.is_active) continue;
+    const current = assignedByUser.get(assignment.user_id) ?? [];
+    current.push(assignment.farm_id);
+    assignedByUser.set(assignment.user_id, current);
+  }
+  const userIds = (memberships ?? []).map((member) => member.user_id);
   const { data: profiles, error: profileError } = userIds.length
     ? await workspace.supabase.from("profiles").select("id, email, display_name").in("id", userIds)
     : { data: [], error: null };
@@ -59,7 +71,8 @@ export default async function TeamPage({
     <div className="livestock-heading"><div><div className="eyebrow">BOTS AGRIC OS / {workspace.organization.name.toUpperCase()}</div><h1>Team & access</h1><p>Organisation members, roles and account access.</p></div><span className="build-status">ROLE CONTROL</span></div>
     {added && <div className="success-banner" role="status">Account added to the organisation.</div>}
     {updated && <div className="success-banner" role="status">Membership settings updated and audit history recorded.</div>}
-    {invited && <div className="success-banner" role="status">Invitation email sent and organisation membership created. The invited person must accept the email link before signing in.</div>}\n    {params["farms-updated"] && <div className="success-banner" role="status">Farm access assignments saved.</div>}
+    {invited && <div className="success-banner" role="status">Invitation email sent and organisation membership created. The invited person must accept the email link before signing in.</div>}
+    {params["farms-updated"] && <div className="success-banner" role="status">Farm access assignments saved.</div>}
     {error === "membership-after-invite" && <div className="auth-error" role="alert">The invitation email was sent, but membership assignment did not finish. Add the invited account manually using this user ID: <code>{userId ?? "unavailable"}</code></div>}
     {error && error !== "membership-after-invite" && <div className="auth-error" role="alert">{errors[error] ?? "An error occurred."}</div>}
     {(membershipError || profileError) && <div className="auth-error" role="alert">The team directory could not be fully loaded. Check profile access and membership policies.</div>}
