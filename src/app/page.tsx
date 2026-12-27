@@ -87,7 +87,7 @@ export default async function HomePage() {
           <div className="setup-banner">
             <div className="setup-icon"><ShieldCheck size={20} /></div>
             <div><strong>{workspace ? workspace.organization.name : "Workspace foundation is ready for configuration"}</strong><p>{workspace ? "Live indicators are calculated from records stored in this organisation." : "Connect a Supabase project and complete organisation setup before entering live farm records. No demo figures are presented as real farm data."}</p></div>
-            <Link href={workspace ? "/livestock" : "/setup"} className="banner-link">{workspace ? "Open register" : "Configure"} <ArrowRight size={15} /></Link>
+            <div className="banner-actions"><Link href={workspace ? "/livestock" : "/setup"} className="banner-link">{workspace ? "Open register" : "Configure"} <ArrowRight size={15} /></Link>{!workspace && <Link href="/account" className="banner-link">My account <ArrowRight size={15} /></Link>}</div>
           </div>
 
           <div className="section-heading"><div><h2>Farm indicators</h2><p>Live values will appear after your farm register is connected.</p></div><span className="period-label">CURRENT PERIOD</span></div>
