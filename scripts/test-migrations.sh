@@ -11,7 +11,8 @@ done
 
 OWNER_ID="10000000-0000-4000-8000-000000000001"
 OTHER_ID="10000000-0000-4000-8000-000000000002"
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "insert into auth.users(id) values ('$OWNER_ID'), ('$OTHER_ID');"
+WORKER_ID="10000000-0000-4000-8000-000000000003"
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "insert into auth.users(id) values ('$OWNER_ID'), ('$OTHER_ID'), ('$WORKER_ID');"
 
 run_as_user() {
   local user_id="$1"; shift
@@ -29,6 +30,7 @@ test -n "$FARM_ID"
 
 MEMBERSHIP_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from public.memberships where organization_id = '$ORG_ID'")"
 test "$MEMBERSHIP_COUNT" = "1"
+run_as_user "$OWNER_ID" "insert into public.memberships(organization_id, user_id, role, is_active) values ('$ORG_ID', '$WORKER_ID', 'worker', true)"
 
 run_as_user "$OWNER_ID" "select public.register_animal('$ORG_ID', '$FARM_ID', 'CATTLE-0001', 'Test Cow', 'Cattle', 'Tswana', 'female', '2024-01-10', '2024-02-01', 3500.00, null, null, 'Integration test animal')"
 
@@ -97,6 +99,10 @@ OTHER_FINANCE_SUMMARY_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from pub
 test "$MONTH_EXPENSE" = "125.50"
 test "$YEAR_EXPENSE" = "125.50"
 test "$OTHER_FINANCE_SUMMARY_COUNT" = "0"
+WORKER_FINANCE_COUNT="$(run_as_user "$WORKER_ID" "select count(*) from public.finance_entries where organization_id = '$ORG_ID'")"
+WORKER_ANIMAL_COUNT="$(run_as_user "$WORKER_ID" "select count(*) from public.animals where organization_id = '$ORG_ID'")"
+test "$WORKER_FINANCE_COUNT" = "0"
+test "$WORKER_ANIMAL_COUNT" = "2"
 
 OTHER_ORG_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from public.organizations")"
 OTHER_ANIMAL_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from public.animals")"
