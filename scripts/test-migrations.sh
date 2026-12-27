@@ -220,9 +220,8 @@ if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "set role authenticated; select se
   echo "Final owner membership unexpectedly deleted"
   exit 1
 fi
-if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "set role authenticated; select set_config('request.jwt.claim.sub', '$OWNER_ID', false); update public.memberships set is_active = false where organization_id = '$ORG_ID' and user_id = '$OWNER_ID';"; then
-  echo "Final owner membership unexpectedly deactivated"
-  exit 1
-fi
+run_as_user "$OWNER_ID" "update public.memberships set is_active = false where organization_id = '$ORG_ID' and user_id = '$OWNER_ID'"
+OWNER_STILL_ACTIVE="$(run_as_user "$OWNER_ID" "select is_active::text from public.memberships where organization_id = '$ORG_ID' and user_id = '$OWNER_ID'")"
+test "$OWNER_STILL_ACTIVE" = "true"
 
 echo "Database integration checks passed: migrations, RLS isolation, atomic workspace creation, livestock registration, event/audit recording, private storage, immutable audit history."
