@@ -5,7 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 export function createAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const secret = process.env.SUPABASE_SECRET_KEY?.trim()
-    ?? process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+    || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   if (!url || !secret || secret.startsWith("sb_publishable_")) return null;
 
   try {
