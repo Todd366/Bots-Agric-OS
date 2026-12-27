@@ -29,7 +29,7 @@
 | Growth | First working slice | Individual weight entry, body-condition scores, measurement history, per-animal trend lines and tenant-isolation integration test. 
 | Finance | First working slice | Role-checked append-only income/expense entry, farm allocation, monthly and annual full-ledger summaries, and tenant-isolation tests. 
 | Team administration | First working slice | Auth profile sync, shared-organisation directory, role assignment and access deactivation; owner memberships protected and admin escalation restricted. Invitation email delivery is not enabled. 
-| Reports and exports | Not yet implemented as complete workflows | Reporting and downloadable Excel/PDF outputs remain. |
+| Reports and exports | First working slice | Tenant-scoped CSV exports for livestock, health, breeding, growth and authorised finance records. Native XLSX/PDF reports remain. |
 | Production hosting | Not configured | Dedicated Supabase project and Vercel deployment have not been provisioned. |
 | Backups and recovery | Not verified | No backup/restore drill has been demonstrated. |
 
