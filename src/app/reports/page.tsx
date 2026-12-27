@@ -22,10 +22,15 @@ export default async function ReportsPage() {
 
   return <main className="module-page reports-page">
     <Link href="/" className="back-link"><ArrowLeft size={16} /> Back to overview</Link>
-    <div className="livestock-heading"><div><div className="eyebrow">BOTS AGRIC OS / {workspace.organization.name.toUpperCase()}</div><h1>Reports & exports</h1><p>Download organisation records for analysis and management reporting.</p></div><span className="build-status">3 EXPORT FORMATS</span></div>
+    <div className="livestock-heading"><div><div className="eyebrow">BOTS AGRIC OS / {workspace.organization.name.toUpperCase()}</div><h1>Reports & exports</h1><p>Download organisation records, optionally narrowed to a reporting period.</p></div><span className="build-status">3 EXPORT FORMATS</span></div>
     <section className="module-panel">
       <div className="panel-title"><div><h2>Available data exports</h2><p>Each export is scoped to the active organisation and respects database access policies.</p></div><span className="panel-icon"><FileSpreadsheet size={18} /></span></div>
-      <div className="report-export-list">{available.map((item) => <article className="report-export" key={item.id}><span className="report-export-icon"><FileText size={19} /></span><div><b>{item.title}</b><small>{item.description}</small><small>Choose CSV, native Excel workbook or printable PDF.</small></div><div className="report-downloads"><a href={"/api/exports/" + item.id + "?format=csv"} className="report-download"><Download size={14} /> CSV</a><a href={"/api/exports/" + item.id + "?format=xlsx"} className="report-download"><FileSpreadsheet size={14} /> Excel</a><a href={"/api/exports/" + item.id + "?format=pdf"} className="report-download"><FileText size={14} /> PDF</a></div></article>)}</div>
+      <div className="report-export-list">{available.map((item) => <article className="report-export" key={item.id}><span className="report-export-icon"><FileText size={19} /></span><div><b>{item.title}</b><small>{item.description}</small><small>Choose CSV, native Excel workbook or printable PDF.</small></div><form action={"/api/exports/" + item.id} method="get" className="report-filter-form">
+          <label>From<input type="date" name="from" /></label>
+          <label>To<input type="date" name="to" /></label>
+          <label>Format<select name="format" defaultValue="xlsx"><option value="xlsx">Excel</option><option value="csv">CSV</option><option value="pdf">PDF</option></select></label>
+          <button type="submit" className="report-download"><Download size={14} /> Download</button>
+        </form></article>)}</div>
     </section>
     <section className="module-panel report-limit-panel">
       <div className="panel-title"><div><h2>Export controls</h2><p>Data handling and current export limits.</p></div><span className="panel-icon"><ShieldCheck size={18} /></span></div>
