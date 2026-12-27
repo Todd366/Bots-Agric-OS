@@ -282,3 +282,10 @@
 .farm-edit-details summary{color:var(--green);font-size:11px;font-weight:700;cursor:pointer}
 .farm-edit-details[open] summary{margin-bottom:10px}
 @media(max-width:560px){.farm-form{grid-template-columns:1fr}.farm-form-wide{grid-column:auto}.farm-form button{width:100%}}
+
+
+.report-filter-form{display:flex;align-items:flex-end;gap:7px;flex-wrap:wrap;margin-top:8px}
+.report-filter-form label{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:9px;font-weight:700}
+.report-filter-form input,.report-filter-form select{min-height:32px;max-width:132px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink);padding:6px 7px;font:10px 'DM Sans',sans-serif}
+.report-filter-form button{min-height:32px;cursor:pointer;background:var(--green);color:#fff;border-color:var(--green)}
+@media(max-width:680px){.report-filter-form{width:100%;padding-left:49px}.report-filter-form label{flex:1 1 90px}.report-filter-form input,.report-filter-form select{max-width:none;width:100%}}
