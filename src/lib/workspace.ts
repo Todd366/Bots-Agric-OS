@@ -18,17 +18,21 @@ export async function getWorkspaceContext() {
   if (membershipError) throw new Error("Could not load your workspace memberships.");
   if (!memberships?.length) redirect("/setup");
 
+  const organizationIds = memberships.map((item) => item.organization_id);
   const cookieStore = await cookies();
   const preferredId = cookieStore.get("active_organization_id")?.value;
   const membership = memberships.find((item) => item.organization_id === preferredId) ?? memberships[0];
 
-  const [{ data: organization, error: organizationError }, { data: farms, error: farmsError }] = await Promise.all([
-    supabase.from("organizations").select("id, name, currency_code").eq("id", membership.organization_id).single(),
+  const [{ data: organizations, error: organizationsError }, { data: farms, error: farmsError }] = await Promise.all([
+    supabase.from("organizations").select("id, name, currency_code").in("id", organizationIds).order("name"),
     supabase.from("farms").select("id, name").eq("organization_id", membership.organization_id).eq("is_active", true).order("name"),
   ]);
 
-  if (organizationError || !organization) throw new Error("Could not load the selected organisation.");
+  if (organizationsError || !organizations?.length) throw new Error("Could not load your organisations.");
   if (farmsError) throw new Error("Could not load farms for this organisation.");
 
-  return { supabase, user, membership, organization, farms: farms ?? [], memberships };
+  const organization = organizations.find((item) => item.id === membership.organization_id);
+  if (!organization) throw new Error("The selected organisation is unavailable.");
+
+  return { supabase, user, membership, organization, organizations, farms: farms ?? [], memberships };
 }
