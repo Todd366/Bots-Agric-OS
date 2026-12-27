@@ -29,9 +29,9 @@ Create a dedicated Supabase project for Bots Agric OS. Do not reuse an unrelated
 4. Keep Preview and Production pointed at the intended matching Supabase environment. Do not connect a public Preview deployment to production client data.
 5. Confirm `/api/health` returns HTTP 200 and reports `appConfigured: true`. The endpoint reports configuration presence only; it does not prove database connectivity, migration completeness, SMTP delivery or backup readiness.
 6. Keep the secret key out of source control, browser code, build output and all `NEXT_PUBLIC_*` variables.
-7. Review all SQL files in `supabase/migrations/` and apply them in ascending filename order using the Supabase SQL Editor or the approved migration workflow.
-6. Confirm that the private schema, RLS policies, functions, triggers, views, storage buckets and storage policies exist.
-7. Review Supabase security and performance issues after migrations. Resolve critical findings before importing live data.
+7. Review all SQL files in `supabase/migrations/` and apply them in ascending filename order using the approved migration workflow.
+8. Confirm that the private schema, RLS policies, functions, triggers, views, storage buckets and storage policies exist.
+9. Review Supabase security and performance issues after migrations. Resolve critical findings before importing live data.
 
 ## 3. Supabase Auth and invitation delivery
 
@@ -64,9 +64,10 @@ Do not put the Supabase secret key in any client-side environment variable.
 2. The owner signs in and creates the organisation and first farm through `/setup`.
 3. The owner checks the organisation name, currency and first farm details.
 4. The owner invites each staff member through **Team & access**.
-5. Assign the least-privileged role needed for each person's work.
-6. Confirm that each invitee accepts the email and can sign in.
-7. Register livestock and poultry batches only after farm names and tags have been checked.
+5. Assign the least-privileged organisation role needed for each person's work.
+6. Open each staff member's **Farm access** control and assign only the farms they need. Owners and admins remain organisation-wide; newly invited operational staff have no farm visibility until assigned.
+7. Confirm that each invitee accepts the email and can sign in.
+8. Register livestock and poultry batches only after farm names and tags have been checked.
 
 Existing accounts can be linked using the account ID from **My account** if email invitation is unavailable.
 
