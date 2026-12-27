@@ -34,6 +34,7 @@ test -n "$SECOND_FARM_ID"
 MEMBERSHIP_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from public.memberships where organization_id = '$ORG_ID'")"
 test "$MEMBERSHIP_COUNT" = "1"
 run_as_user "$OWNER_ID" "insert into public.memberships(organization_id, user_id, role, is_active) values ('$ORG_ID', '$WORKER_ID', 'worker', true)"
+run_as_user "$OWNER_ID" "insert into public.farm_memberships(organization_id, farm_id, user_id, assigned_by) values ('$ORG_ID', '$FARM_ID', '$WORKER_ID', '$OWNER_ID')"
 
 OWNER_PROFILE_EMAIL="$(run_as_user "$OWNER_ID" "select email from public.profiles where id = '$OWNER_ID'")"
 WORKER_PROFILE_NAME="$(run_as_user "$OWNER_ID" "select display_name from public.profiles where id = '$WORKER_ID'")"
@@ -193,7 +194,6 @@ if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "update public.audit_logs set acti
 fi
 
 # Farm-level assignment narrows an ordinary member's operational visibility.
-run_as_user "$OWNER_ID" "insert into public.farm_memberships(organization_id, farm_id, user_id, assigned_by) values ('$ORG_ID', '$FARM_ID', '$WORKER_ID', '$OWNER_ID')"
 WORKER_FARM_COUNT="$(run_as_user "$WORKER_ID" "select count(*) from public.farms where organization_id = '$ORG_ID'")"
 WORKER_SCOPED_ANIMAL_COUNT="$(run_as_user "$WORKER_ID" "select count(*) from public.animals where organization_id = '$ORG_ID'")"
 WORKER_SCOPED_BATCH_COUNT="$(run_as_user "$WORKER_ID" "select count(*) from public.poultry_batch_summary where organization_id = '$ORG_ID'")"
