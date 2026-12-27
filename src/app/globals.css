@@ -224,3 +224,21 @@
 .audit-snapshots b{font-size:10px}
 .audit-snapshots pre{max-height:260px;overflow:auto;padding:10px;border-radius:8px;background:#f4f6f3;color:#39443b;font-size:9px;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:560px){.audit-snapshots{grid-template-columns:1fr}.audit-event-heading{align-items:flex-start;flex-direction:column}}
+
+.poultry-page{display:flex;flex-direction:column;gap:18px}
+.poultry-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:18px}
+.poultry-form label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:11px;font-weight:600}
+.poultry-form input,.poultry-form select,.poultry-form textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);padding:10px;font:12px 'DM Sans',sans-serif}
+.poultry-form textarea{resize:vertical}
+.poultry-full-field{grid-column:1/-1}
+.poultry-form-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.poultry-form-actions span{font-size:10px;color:var(--muted)}
+.poultry-form-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:9px 13px;border:0;border-radius:8px;background:var(--green);color:white;font:600 11px 'DM Sans',sans-serif;cursor:pointer}
+.poultry-event-list{display:grid;gap:0;margin-top:14px}
+.poultry-event{display:grid;grid-template-columns:minmax(100px,1fr) minmax(90px,auto) minmax(140px,1.4fr);gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.poultry-event:last-child{border-bottom:0}
+.poultry-event>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.poultry-event b{font-size:11px;overflow-wrap:anywhere}
+.poultry-event small{font-size:10px;color:var(--muted);overflow-wrap:anywhere}
+.animal-status.completed{background:#eaf1e9;color:#315f3d}
+@media(max-width:560px){.poultry-form{grid-template-columns:1fr}.poultry-full-field{grid-column:auto}.poultry-form-actions{align-items:stretch;flex-direction:column}.poultry-event{grid-template-columns:1fr 1fr}.poultry-event>div:last-child{grid-column:1/-1}}
