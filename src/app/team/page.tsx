@@ -1,13 +1,16 @@
 import Link from "next/link";
 import { ArrowLeft, ShieldCheck, UserPlus, Users } from "lucide-react";
 import { getWorkspaceContext } from "@/lib/workspace";
-import { addMember, manageMember } from "./actions";
+import { addMember, inviteMember, manageMember } from "./actions";
 
 const errors: Record<string, string> = {
   invalid: "Enter a valid user ID and role.",
   permission: "Only organisation owners and admins can manage memberships.",
   add: "The account could not be added. Confirm that the user exists and is not already a member.",
   manage: "The membership could not be changed. Owner accounts are protected and admins cannot manage other admins.",
+  "invalid-invite": "Enter a valid email address, optional display name and role.",
+  "invites-not-configured": "Email invitations need the server-only SUPABASE_SECRET_KEY environment variable.",
+  invite: "The invitation could not be sent. Check the email address and SMTP configuration. Existing accounts can be added by user ID.",
 };
 const roles = ["admin", "farm_manager", "veterinarian", "worker", "finance", "viewer"] as const;
 const roleLabels: Record<string, string> = {
@@ -23,9 +26,9 @@ const roleLabels: Record<string, string> = {
 export default async function TeamPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; added?: string; updated?: string }>;
+  searchParams: Promise<{ error?: string; added?: string; updated?: string; invited?: string; userId?: string }>;
 }) {
-  const { error, added, updated } = await searchParams;
+  const { error, added, updated, invited, userId } = await searchParams;
   const workspace = await getWorkspaceContext();
   if (!workspace) {
     return <main className="module-page"><Link href="/" className="back-link"><ArrowLeft size={16} /> Back to overview</Link><section className="module-panel"><h1>Team & access</h1><p>Connect Supabase to manage organisation memberships.</p></section></main>;
@@ -52,6 +55,8 @@ export default async function TeamPage({
     <div className="livestock-heading"><div><div className="eyebrow">BOTS AGRIC OS / {workspace.organization.name.toUpperCase()}</div><h1>Team & access</h1><p>Organisation members, roles and account access.</p></div><span className="build-status">ROLE CONTROL</span></div>
     {added && <div className="success-banner" role="status">Account added to the organisation.</div>}
     {updated && <div className="success-banner" role="status">Membership settings updated and audit history recorded.</div>}
+    {invited && <div className="success-banner" role="status">Invitation email sent and organisation membership created. The invited person must accept the email link before signing in.</div>}
+    {error === "membership-after-invite" && <div className="auth-error" role="alert">The invitation email was sent, but membership assignment did not finish. Add the invited account manually using this user ID: <code>{userId ?? "unavailable"}</code></div>}
     {error && <div className="auth-error" role="alert">{errors[error] ?? "An error occurred."}</div>}
     {(membershipError || profileError) && <div className="auth-error" role="alert">The team directory could not be fully loaded. Check profile access and membership policies.</div>}
 
@@ -63,12 +68,20 @@ export default async function TeamPage({
 
     {canManage && <section className="module-panel">
       <div className="panel-title"><div><h2>Add an existing account</h2><p>The person first creates an account at /signup, then copies their user ID from My account. Add that ID here.</p></div><span className="panel-icon"><UserPlus size={18} /></span></div>
-      <form action={addMember} className="team-add-form">
-        <label>Supabase user ID *<input name="userId" required placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" /></label>
+      <form action={inviteMember} className="team-add-form">
+        <label>Email address *<input name="email" type="email" required maxLength={254} placeholder="person@example.com" /></label>
+        <label>Display name<input name="displayName" maxLength={100} placeholder="Optional name" /></label>
         <label>Organisation role *<select name="role" defaultValue="worker">{roles.filter((role) => workspace.membership.role === "owner" || role !== "admin").map((role) => <option key={role} value={role}>{roleLabels[role]}</option>)}</select></label>
-        <button type="submit">Add member <UserPlus size={15} /></button>
+        <button type="submit">Send invitation <UserPlus size={15} /></button>
       </form>
-      <p className="team-access-note">Email invitations and account creation are not enabled yet. This workflow links an already registered account; it never creates passwords or changes another person&apos;s authentication credentials.</p>
+      <details className="team-existing-account"><summary>Add an account that already exists</summary>
+        <form action={addMember} className="team-add-form">
+          <label>Supabase user ID *<input name="userId" required placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" /></label>
+          <label>Organisation role *<select name="role" defaultValue="worker">{roles.filter((role) => workspace.membership.role === "owner" || role !== "admin").map((role) => <option key={role} value={role}>{roleLabels[role]}</option>)}</select></label>
+          <button type="submit">Add existing account <UserPlus size={15} /></button>
+        </form>
+      </details>
+      <p className="team-access-note">Invitations are sent by Supabase Auth from a trusted server-only secret key. The role is assigned in the organisation database, not in editable user metadata. Existing registered accounts should use the secondary workflow.</p>
     </section>}
 
     <section className="module-panel">
