@@ -90,3 +90,14 @@
 .event-content p{font-size:12px;color:var(--muted);white-space:pre-wrap}
 @media(max-width:760px){.animal-detail-grid{grid-template-columns:1fr}.photo-upload-form{align-items:stretch;flex-direction:column}.animal-detail-heading h1{font-size:25px}}
 @media(max-width:480px){.animal-facts,.detail-form{grid-template-columns:1fr}.full-field{grid-column:auto}.animal-detail-heading{flex-direction:column}}
+
+.health-page{display:flex;flex-direction:column;gap:18px}
+.health-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:18px}
+.health-form label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:11px;font-weight:600}
+.health-form input,.health-form select,.health-form textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);padding:10px;font:12px 'DM Sans',sans-serif}
+.health-form textarea{resize:vertical}
+.health-full-field{grid-column:1/-1}
+.health-form-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.health-form-actions span{font-size:10px;color:var(--muted)}
+.health-form-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:9px 13px;border:0;border-radius:8px;background:var(--green);color:white;font:600 11px 'DM Sans',sans-serif;cursor:pointer}
+@media(max-width:520px){.health-form{grid-template-columns:1fr}.health-full-field{grid-column:auto}.health-form-actions{align-items:stretch;flex-direction:column}}
