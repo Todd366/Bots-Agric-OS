@@ -18,6 +18,34 @@ create index farm_memberships_user_scope_idx
   on public.farm_memberships (organization_id, user_id, farm_id)
   where is_active;
 
+-- Fail closed for new memberships. Preserve existing access explicitly until an
+-- administrator assigns a limited farm scope.
+alter table public.memberships
+  add column farm_access_mode text not null default 'assigned'
+  check (farm_access_mode in ('assigned','all_farms'));
+update public.memberships set farm_access_mode = 'all_farms';
+
+create or replace function private.set_member_farm_scope_on_assignment()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  update public.memberships
+  set farm_access_mode = 'assigned'
+  where organization_id = new.organization_id
+    and user_id = new.user_id;
+  return new;
+end;
+$;
+
+create trigger farm_assignment_sets_restricted_scope
+after insert on public.farm_memberships
+for each row execute function private.set_member_farm_scope_on_assignment();
+
+grant update (farm_access_mode) on public.memberships to authenticated;
+
 alter table public.farm_memberships enable row level security;
 
 create or replace function private.has_farm_access(
@@ -35,11 +63,12 @@ as $$
     private.has_org_access(p_organization_id, p_roles)
     and (
       private.has_org_access(p_organization_id, array['owner','admin']::public.member_role[])
-      or not exists (
-        select 1 from public.farm_memberships fm
-        where fm.organization_id = p_organization_id
-          and fm.user_id = (select auth.uid())
-          and fm.is_active
+      or exists (
+        select 1 from public.memberships m
+        where m.organization_id = p_organization_id
+          and m.user_id = (select auth.uid())
+          and m.is_active
+          and m.farm_access_mode = 'all_farms'
       )
       or exists (
         select 1 from public.farm_memberships fm
