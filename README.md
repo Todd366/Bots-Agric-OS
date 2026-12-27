@@ -58,7 +58,7 @@ npm install
 npm run dev
 ```
 
-After Supabase is connected, the first account can register through `/signup` and create the initial organisation/farm. Other people register their own accounts, open **My account** to copy their user ID, and share that ID with the organisation owner/admin. The owner/admin adds the existing account and assigns its role. Email invitations require `SUPABASE_SECRET_KEY` and configured Supabase SMTP; the legacy service-role environment variable is accepted only as a server-side fallback.
+After Supabase is connected, the first account can register through `/signup` and create the initial organisation/farm. Other people register their own accounts, open **My account** to copy their user ID, and share that ID with the organisation owner/admin. The owner/admin adds the existing account and assigns its role. Email invitations require `SUPABASE_SECRET_KEY` (or the legacy server-only `SUPABASE_SERVICE_ROLE_KEY`) and configured Supabase Auth email delivery. Supabase's default SMTP is restricted to project-team addresses and low send rates; configure custom SMTP before inviting ordinary client users.
 
 ## Verification
 
