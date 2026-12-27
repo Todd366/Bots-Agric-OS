@@ -36,9 +36,10 @@ Create a dedicated Supabase project for Bots Agric OS. Do not reuse an unrelated
 2. Keep email confirmation enabled for production.
 3. Set the correct Site URL and allow-list the production and staging callback URLs.
 4. Configure a custom SMTP provider and verify sender/domain authentication before inviting client staff.
-5. Review invitation, confirmation and password-reset email templates.
-6. Set the invitation link expiry and email rate limits to the client's operational requirements.
-7. Test invitation delivery to an external address, callback code exchange, password setup, sign-in and role-scoped access.
+5. Configure the **Confirm signup** email template link as `{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email`.
+6. Configure the **Invite user** email template link as `{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=invite`. These links send the one-time token hash to the server callback, which verifies it and stores the session in secure cookies; do not use a browser-only fragment-token flow for this SSR application.
+7. Review invitation, confirmation and password-reset email templates, then set invitation expiry and email rate limits to the client's requirements.
+8. Test invitation delivery to an external address, token verification, password setup, sign-in and role-scoped access.
 
 The application calls the Auth Admin invitation API only from a server action using `SUPABASE_SECRET_KEY`. A role is assigned through the organisation membership database function; no role is trusted from editable user metadata.
 
