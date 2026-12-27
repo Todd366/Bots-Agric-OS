@@ -121,9 +121,17 @@ revoke all on public.farm_memberships from anon;
 
 -- Farm directory visibility.
 drop policy if exists "organisation members read farms" on public.farms;
+drop policy if exists "farm managers write farms" on public.farms;
 create policy "assigned members read farms"
 on public.farms for select to authenticated
 using (private.has_farm_access(organization_id, id));
+create policy "owners and admins create farms"
+on public.farms for insert to authenticated
+with check (private.has_org_access(organization_id, array['owner','admin']::public.member_role[]));
+create policy "assigned managers update farms"
+on public.farms for update to authenticated
+using (private.has_farm_access(organization_id, id, array['owner','admin','farm_manager']::public.member_role[]))
+with check (private.has_farm_access(organization_id, id, array['owner','admin','farm_manager']::public.member_role[]));
 
 -- Direct farm_id operational tables.
 drop policy if exists "organisation members read animals" on public.animals;
