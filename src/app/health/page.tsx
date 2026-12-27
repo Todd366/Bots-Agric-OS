@@ -32,7 +32,7 @@ export default async function HealthPage({
   }
 
   const [{ data: animals }, { data: records, error: recordsError }, { data: schedule, error: scheduleError }] = await Promise.all([
-    workspace.supabase.from("animals").select("id, tag_number, name, species").eq("organization_id", workspace.organization.id).order("tag_number").limit(1000),
+    workspace.supabase.from("animals").select("id, tag_number, name, species, status").eq("organization_id", workspace.organization.id).order("tag_number").limit(1000),
     workspace.supabase.from("health_records").select("id, animal_id, record_type, treatment_name, medicine, dosage, administered_at, next_due_at, veterinarian, notes, created_at").eq("organization_id", workspace.organization.id).order("administered_at", { ascending: false }).limit(200),
     workspace.supabase.from("health_schedule").select("id, animal_id, record_type, treatment_name, medicine, next_due_at, due_status").eq("organization_id", workspace.organization.id).order("next_due_at").limit(500),
   ]);
