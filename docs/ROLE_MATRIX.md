@@ -2,7 +2,7 @@
 
 **Status:** describes the current database policy baseline in the development branch. Confirm against the live project after migrations are applied.
 
-Organisation roles remain the authority for capabilities. The new `farm_memberships` assignment layer adds database-enforced farm scope for ordinary members. Owners and admins remain organisation-wide. For backwards compatibility, a member with no active farm assignments retains organisation-wide visibility; once at least one active assignment exists, that member is restricted to the assigned farms. The assignment schema and RLS migration are implemented; the staff assignment interface is still pending.
+Organisation roles remain the authority for capabilities. The new `farm_memberships` assignment layer adds database-enforced farm scope for ordinary members. Owners and admins remain organisation-wide. New memberships default to assigned-farms-only and see no farm data until assigned. Existing memberships are explicitly backfilled to `all_farms` to avoid silently breaking current users; inserting their first farm assignment switches them to assigned-farms-only. Owners and admins remain organisation-wide. The assignment schema and RLS migration are implemented; the staff assignment interface is still pending.
 
 | Role | Operational access | Finance | People and administration |
 |---|---|---|---|
