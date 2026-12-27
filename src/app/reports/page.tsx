@@ -4,6 +4,7 @@ import { getWorkspaceContext } from "@/lib/workspace";
 
 const datasets = [
   { id: "animals", title: "Livestock register", description: "Animal identities, status, acquisition details and farm references.", dateField: "Acquired date" },
+  { id: "animal-events", title: "Animal history & lifecycle", description: "Birth, purchase, sale, transfer, death, slaughter and other recorded lifecycle events.", dateField: "Event date" },
   { id: "health", title: "Health & vaccination", description: "Treatments, medicines, administration dates and scheduled follow-ups.", dateField: "Administration date" },
   { id: "breeding", title: "Breeding records", description: "Parent references, breeding dates, expected dates and outcomes.", dateField: "Breeding date" },
   { id: "poultry-batches", title: "Poultry batch summary", description: "Placement date, live bird count, mortality, slaughter and batch age.", dateField: "Placement date" },
@@ -40,7 +41,7 @@ export default async function ReportsPage() {
     </section>
     <section className="module-panel report-limit-panel">
       <div className="panel-title"><div><h2>Export controls</h2><p>Data handling and current export limits.</p></div><span className="panel-icon"><ShieldCheck size={18} /></span></div>
-      <ul className="capability-list"><li><span className="check-mark">✓</span>Organisation-level row access is enforced by Supabase RLS.</li><li><span className="check-mark">✓</span>Financial exports are restricted to owner, admin, farm manager and finance roles.</li><li><span className="check-mark">✓</span>CSV cells are escaped to reduce spreadsheet formula-injection risk.</li><li><span className="check-mark">✓</span>Exports are limited to 10,000 rows per dataset per download.</li></ul>
+      <ul className="capability-list"><li><span className="check-mark">✓</span>Organisation-level row access is enforced by Supabase RLS.</li><li><span className="check-mark">✓</span>Financial exports are restricted to owner, admin, farm manager and finance roles.</li><li><span className="check-mark">✓</span>CSV cells are escaped to reduce spreadsheet formula-injection risk.</li><li><span className="check-mark">✓</span>Exports are limited to 10,000 rows per dataset per download. Animal history exports preserve recorded lifecycle events separately from the current animal register.</li></ul>
       <div className="module-notice"><b>Report format notes</b><p>PDFs are landscape summaries designed for printing. Excel and CSV retain complete field values. Multi-sheet financial statements, chart packs and client-specific templates remain future work.</p></div>
     </section>
   </main>;
