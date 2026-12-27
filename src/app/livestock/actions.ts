@@ -5,6 +5,7 @@ import { z } from "zod";
 import { getWorkspaceContext } from "@/lib/workspace";
 
 const optionalDate = z.preprocess((value) => value === "" || value === null ? undefined : value, z.iso.date().optional());
+const optionalParent = z.preprocess((value) => value === "" || value === null ? undefined : value, z.uuid().optional());
 const optionalPrice = z.preprocess((value) => value === "" || value === null ? undefined : Number(value), z.number().finite().nonnegative().optional());
 
 const animalSchema = z.object({
@@ -14,6 +15,8 @@ const animalSchema = z.object({
   species: z.string().trim().min(1).max(80),
   breed: z.string().trim().max(100).optional(),
   sex: z.enum(["male", "female", "unknown"]),
+  motherId: optionalParent,
+  fatherId: optionalParent,
   dateOfBirth: optionalDate,
   acquiredAt: optionalDate,
   acquisitionPrice: optionalPrice,
@@ -28,6 +31,8 @@ export async function registerAnimal(formData: FormData) {
     species: formData.get("species"),
     breed: formData.get("breed") || undefined,
     sex: formData.get("sex"),
+    motherId: formData.get("motherId"),
+    fatherId: formData.get("fatherId"),
     dateOfBirth: formData.get("dateOfBirth"),
     acquiredAt: formData.get("acquiredAt"),
     acquisitionPrice: formData.get("acquisitionPrice"),
