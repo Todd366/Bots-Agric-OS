@@ -10,7 +10,7 @@ returns uuid
 language sql
 stable
 as $$
-  select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
+  select coalesce(\n    nullif(current_setting('request.jwt.claim.sub', true), ''),\n    nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub'\n  )::uuid;
 $$;
 grant usage on schema auth to authenticated;
 grant execute on function auth.uid() to authenticated;
