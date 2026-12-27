@@ -250,3 +250,6 @@
 .auth-back a{color:var(--green);font-weight:700;text-decoration:none}
 .auth-back a:hover{text-decoration:underline}
 @media(max-width:480px){.account-facts{grid-template-columns:1fr}.account-id{grid-column:auto}}
+
+.banner-actions{display:flex;align-items:center;gap:12px;flex:none}
+@media(max-width:680px){.banner-actions{align-items:flex-start;flex-direction:column;gap:7px}}
