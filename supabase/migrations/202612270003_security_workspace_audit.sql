@@ -787,7 +787,7 @@ begin
   ) then
     raise exception 'You do not have permission to update breeding outcomes' using errcode = '42501';
   end if;
-  if p_outcome not in ('pending','confirmed_pregnant','not_pregnant','birth','unsuccessful','unknown') then
+  if p_outcome is null or p_outcome not in ('pending','confirmed_pregnant','not_pregnant','birth','unsuccessful','unknown') then
     raise exception 'Invalid breeding outcome' using errcode = '22023';
   end if;
 
