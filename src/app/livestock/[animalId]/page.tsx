@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Camera, Clock3, FileClock, Pencil, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Camera, Clock3, FileClock, HeartPulse, Pencil, ShieldCheck } from "lucide-react";
 import { getWorkspaceContext } from "@/lib/workspace";
 import { recordAnimalEvent, updateAnimalProfile, uploadAnimalPhoto } from "./actions";
 
@@ -54,12 +54,13 @@ export default async function AnimalDetailPage({
 
   if (animalError || !animal) notFound();
 
-  const [{ data: events }, { data: media }, { data: parents }] = await Promise.all([
+  const [{ data: events }, { data: media }, { data: parents }, { data: healthRecords }] = await Promise.all([
     workspace.supabase.from("animal_events").select("id, event_type, occurred_at, details, notes, created_at").eq("organization_id", workspace.organization.id).eq("animal_id", animal.id).order("occurred_at", { ascending: false }).limit(100),
     workspace.supabase.from("animal_media").select("id, storage_path, created_at").eq("organization_id", workspace.organization.id).eq("animal_id", animal.id).order("created_at", { ascending: false }),
     animal.mother_id || animal.father_id
       ? workspace.supabase.from("animals").select("id, tag_number, name").eq("organization_id", workspace.organization.id).in("id", [animal.mother_id, animal.father_id].filter(Boolean))
       : Promise.resolve({ data: [] }),
+    workspace.supabase.from("health_records").select("id, record_type, treatment_name, medicine, dosage, administered_at, next_due_at, veterinarian, notes").eq("organization_id", workspace.organization.id).eq("animal_id", animal.id).order("administered_at", { ascending: false }).limit(100),
   ]);
 
   const signedMedia = await Promise.all((media ?? []).map(async (item) => {
@@ -143,6 +144,11 @@ export default async function AnimalDetailPage({
     <section className="module-panel timeline-panel">
       <div className="panel-title"><div><h2>Lifecycle history</h2><p>Chronological record of animal events.</p></div><span className="panel-icon"><Clock3 size={17} /></span></div>
       {!events?.length ? <div className="empty-state"><FileClock size={24} /><b>No lifecycle events recorded</b><span>New events will appear here as they are recorded.</span></div> : <ol className="event-timeline">{events.map((item) => <li key={item.id}><span className="timeline-dot" /><div className="event-content"><div className="event-top"><b>{eventLabels[item.event_type] ?? item.event_type}</b><time>{dateTimeFormatter.format(new Date(item.occurred_at))}</time></div>{item.notes && <p>{item.notes}</p>}{item.details && Object.keys(item.details).length > 0 && <small>{Object.entries(item.details).filter(([key]) => !["previous_status","new_status","farm_id"].includes(key)).map(([key, value]) => key.replaceAll("_", " ") + ": " + String(value)).join(" · ")}</small>}</div></li>)}</ol>}
+    </section>
+
+    <section className="module-panel timeline-panel">
+      <div className="panel-title"><div><h2>Health & vaccination history</h2><p>Individual treatments, medicines and follow-up dates.</p></div><span className="panel-icon"><HeartPulse size={17} /></span></div>
+      {!healthRecords?.length ? <div className="empty-state"><HeartPulse size={24} /><b>No health events recorded</b><span>Health records for this animal will appear here.</span><Link href="/health" className="primary-link">Open health register</Link></div> : <ol className="event-timeline">{healthRecords.map((item) => <li key={item.id}><span className="timeline-dot" /><div className="event-content"><div className="event-top"><b>{item.record_type.replaceAll("_", " ")}</b><time>{dateTimeFormatter.format(new Date(item.administered_at))}</time></div>{item.treatment_name && <p>{item.treatment_name}</p>}{item.medicine && <small>Medicine: {item.medicine}{item.dosage ? " · Dosage: " + item.dosage : ""}</small>}{item.veterinarian && <small> · Administered by: {item.veterinarian}</small>}{item.next_due_at && <small>Next due: {dateTimeFormatter.format(new Date(item.next_due_at))}</small>}{item.notes && <p>{item.notes}</p>}</div></li>)}</ol>}
     </section>
     <div className="livestock-footnote"><ShieldCheck size={15} /> Profile edits create audit records. Lifecycle and finance ledgers are append-only; corrections must be recorded as new events.</div>
   </main>;
