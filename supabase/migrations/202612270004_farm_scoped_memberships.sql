@@ -285,7 +285,7 @@ create policy "assigned members read animal media objects"
 on storage.objects for select to authenticated
 using (
   bucket_id = 'animal-media'
-  and array_length(storage.foldername(name), 1) >= 3
+  and array_length(storage.foldername(name), 1) >= 2
   and private.has_animal_farm_access(
     case when (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then ((storage.foldername(name))[1])::uuid else null end,
     case when (storage.foldername(name))[2] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then ((storage.foldername(name))[2])::uuid else null end
@@ -295,7 +295,7 @@ create policy "assigned roles upload animal media objects"
 on storage.objects for insert to authenticated
 with check (
   bucket_id = 'animal-media'
-  and array_length(storage.foldername(name), 1) >= 3
+  and array_length(storage.foldername(name), 1) >= 2
   and private.has_animal_farm_access(
     case when (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then ((storage.foldername(name))[1])::uuid else null end,
     case when (storage.foldername(name))[2] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then ((storage.foldername(name))[2])::uuid else null end,
@@ -306,7 +306,7 @@ create policy "assigned roles update animal media objects"
 on storage.objects for update to authenticated
 using (
   bucket_id = 'animal-media'
-  and array_length(storage.foldername(name), 1) >= 3
+  and array_length(storage.foldername(name), 1) >= 2
   and private.has_animal_farm_access(
     case when (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then ((storage.foldername(name))[1])::uuid else null end,
     case when (storage.foldername(name))[2] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then ((storage.foldername(name))[2])::uuid else null end,
@@ -315,7 +315,7 @@ using (
 )
 with check (
   bucket_id = 'animal-media'
-  and array_length(storage.foldername(name), 1) >= 3
+  and array_length(storage.foldername(name), 1) >= 2
   and private.has_animal_farm_access(
     case when (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then ((storage.foldername(name))[1])::uuid else null end,
     case when (storage.foldername(name))[2] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then ((storage.foldername(name))[2])::uuid else null end,
@@ -326,7 +326,7 @@ create policy "assigned roles delete animal media objects"
 on storage.objects for delete to authenticated
 using (
   bucket_id = 'animal-media'
-  and array_length(storage.foldername(name), 1) >= 3
+  and array_length(storage.foldername(name), 1) >= 2
   and private.has_animal_farm_access(
     case when (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then ((storage.foldername(name))[1])::uuid else null end,
     case when (storage.foldername(name))[2] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then ((storage.foldername(name))[2])::uuid else null end,
