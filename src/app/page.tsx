@@ -62,7 +62,7 @@ export default function HomePage() {
           <div className="setup-banner">
             <div className="setup-icon"><ShieldCheck size={20} /></div>
             <div><strong>Workspace foundation is ready for configuration</strong><p>Connect a Supabase project and complete organisation setup before entering live farm records. No demo figures are presented as real farm data.</p></div>
-            <Link href="/settings" className="banner-link">Configure <ArrowRight size={15} /></Link>
+            <Link href="/setup" className="banner-link">Configure <ArrowRight size={15} /></Link>
           </div>
 
           <div className="section-heading"><div><h2>Farm indicators</h2><p>Live values will appear after your farm register is connected.</p></div><span className="period-label">CURRENT PERIOD</span></div>
