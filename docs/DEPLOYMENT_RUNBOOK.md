@@ -21,13 +21,15 @@ Create a dedicated Supabase project for Bots Agric OS. Do not reuse an unrelated
 
 1. Create the dedicated project in the client-approved region and plan.
 2. Record the project URL and publishable key.
-3. Set the application environment variables:
-   - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
-   - `NEXT_PUBLIC_SITE_URL` — the HTTPS origin of the deployed application.
-   - `SUPABASE_SECRET_KEY` — server-side only, required for email invitations.
-4. Keep the secret key out of source control, browser code, build output and all `NEXT_PUBLIC_*` variables.
-5. Review all SQL files in `supabase/migrations/` and apply them in ascending filename order using the Supabase SQL Editor or the approved migration workflow.
+3. Set the application environment variables in both Vercel Preview and Production (and in `.env.local` for local development):
+   - `NEXT_PUBLIC_SUPABASE_URL` — project API URL from the dedicated Supabase project.
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — modern `sb_publishable_` key; legacy anon keys are supported only for compatibility.
+   - `NEXT_PUBLIC_SITE_URL` — exact HTTPS origin of the deployment, without a path or trailing slash. Use the Preview URL for Preview and the production domain for Production.
+   - `SUPABASE_SECRET_KEY` — server-only `sb_secret_` key, required for staff email invitations. If this is absent, core application functions can run but invitation delivery is unavailable.
+4. Keep Preview and Production pointed at the intended matching Supabase environment. Do not connect a public Preview deployment to production client data.
+5. Confirm `/api/health` returns HTTP 200 and reports `appConfigured: true`. The endpoint reports configuration presence only; it does not prove database connectivity, migration completeness, SMTP delivery or backup readiness.
+6. Keep the secret key out of source control, browser code, build output and all `NEXT_PUBLIC_*` variables.
+7. Review all SQL files in `supabase/migrations/` and apply them in ascending filename order using the Supabase SQL Editor or the approved migration workflow.
 6. Confirm that the private schema, RLS policies, functions, triggers, views, storage buckets and storage policies exist.
 7. Review Supabase security and performance issues after migrations. Resolve critical findings before importing live data.
 
@@ -42,7 +44,7 @@ Create a dedicated Supabase project for Bots Agric OS. Do not reuse an unrelated
 7. Review invitation, confirmation and password-reset email templates, then set invitation expiry and email rate limits to the client's requirements.
 8. Test invitation delivery to an external address, token verification, password setup, sign-in and role-scoped access.
 
-The application calls the Auth Admin invitation API only from a server action using `SUPABASE_SECRET_KEY`. A role is assigned through the organisation membership database function; no role is trusted from editable user metadata.
+The application calls the Auth Admin invitation API only from a server action using `SUPABASE_SECRET_KEY` (or the documented legacy fallback). A role is assigned through the organisation membership database function; no role is trusted from editable user metadata.
 
 ## 4. Vercel deployment
 
@@ -125,7 +127,9 @@ Do not describe the service as backed up until the plan, retention and restore t
 
 ### Operations and recovery
 
-- [ ] Production and Preview environment variables are distinct.
+- [ ] Production and Preview environment variables are distinct and point to their matching Supabase environments.
+- [ ] `/api/health` returns HTTP 200 and `appConfigured: true` in both deployment environments.
+- [ ] Invitation readiness is confirmed separately; `invitationsConfigured: true` is required before staff email invitations.
 - [ ] SMTP delivery and allowed redirects are tested.
 - [ ] Supabase security checks have no unresolved critical issues.
 - [ ] Database backup settings are recorded.
