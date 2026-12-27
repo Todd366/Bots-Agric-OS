@@ -32,7 +32,7 @@ export default async function HealthPage({
   }
 
   const [{ data: animals }, { data: records, error: recordsError }, { data: schedule, error: scheduleError }] = await Promise.all([
-    workspace.supabase.from("animals").select("id, tag_number, name, species").eq("organization_id", workspace.organization.id).eq("status", "active").order("tag_number").limit(1000),
+    workspace.supabase.from("animals").select("id, tag_number, name, species").eq("organization_id", workspace.organization.id).order("tag_number").limit(1000),
     workspace.supabase.from("health_records").select("id, animal_id, record_type, treatment_name, medicine, dosage, administered_at, next_due_at, veterinarian, notes, created_at").eq("organization_id", workspace.organization.id).order("administered_at", { ascending: false }).limit(200),
     workspace.supabase.from("health_schedule").select("id, animal_id, record_type, treatment_name, medicine, next_due_at, due_status").eq("organization_id", workspace.organization.id).order("next_due_at").limit(500),
   ]);
@@ -59,7 +59,7 @@ export default async function HealthPage({
     {canRecord && <section className="module-panel">
       <div className="panel-title"><div><h2>Record health event</h2><p>Each record is permanently attached to one animal and appears in its health history.</p></div><span className="panel-icon"><ClipboardPlus size={18} /></span></div>
       <form action={recordHealthEvent} className="health-form">
-        <label>Animal *<select name="animalId" required defaultValue=""><option value="" disabled>Select animal</option>{(animals ?? []).map((animal) => <option key={animal.id} value={animal.id}>{animal.tag_number} · {animal.species}{animal.name ? " · " + animal.name : ""}</option>)}</select></label>
+        <label>Animal *<select name="animalId" required defaultValue=""><option value="" disabled>Select animal</option>{(animals ?? []).filter((animal) => animal.status === "active").map((animal) => <option key={animal.id} value={animal.id}>{animal.tag_number} · {animal.species}{animal.name ? " · " + animal.name : ""}</option>)}</select></label>
         <label>Record type *<select name="recordType" defaultValue="vaccination"><option value="vaccination">Vaccination</option><option value="treatment">Treatment</option><option value="checkup">Health check</option><option value="illness">Illness</option><option value="injury">Injury</option><option value="other">Other</option></select></label>
         <label>Treatment / procedure<input name="treatmentName" maxLength={160} placeholder="e.g. Foot-and-mouth vaccination" /></label>
         <label>Medicine<input name="medicine" maxLength={160} placeholder="Medicine or vaccine name" /></label>
