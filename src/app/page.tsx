@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { getWorkspaceContext } from "@/lib/workspace";
+import { signOut } from "./login/actions";
+import { switchWorkspace } from "./workspace/actions";
 import {
   Activity, ArrowRight, ArrowUpRight, Beef, CalendarDays,
   ClipboardList, Coins, Egg, HeartPulse, Leaf, Scale, ShieldCheck, Sprout,
@@ -63,7 +65,7 @@ export default async function HomePage() {
       <section className="main-area">
         <header className="topbar">
           <div className="breadcrumb">Workspace <span>/</span> <b>Overview</b></div>
-          <div className="topbar-right"><span className="status-dot" /> <span className="connection-label">Setup mode</span><div className="avatar">BA</div></div>
+          <div className="topbar-right"><span className="status-dot" /> {workspace ? <span className="connection-label">{workspace.organization.name}</span> : <span className="connection-label">Setup mode</span>} {workspace && workspace.organizations.length > 1 && <form action={switchWorkspace} className="workspace-switcher"><select name="organizationId" defaultValue={workspace.organization.id} aria-label="Select organisation">{workspace.organizations.map((org) => <option key={org.id} value={org.id}>{org.name}</option>)}</select><button type="submit">Switch</button></form>} {workspace && <form action={signOut}><button className="signout-button" type="submit">Sign out</button></form>}<div className="avatar">BA</div></div>
         </header>
 
         <div className="page-content">
