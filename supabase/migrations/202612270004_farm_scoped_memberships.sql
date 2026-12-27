@@ -1,7 +1,6 @@
 -- Farm-scoped membership assignments.
--- Backwards-compatible rule: members without any farm assignments retain their
--- organisation-wide scope. Once a member receives assignments, operational
--- records are limited to those active farms. Owners/admins remain organisation-wide.
+-- New memberships are assigned-farm-only by default. Existing memberships are
+-- backfilled to all-farms to preserve current access until deliberately assigned.
 create table public.farm_memberships (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null,
