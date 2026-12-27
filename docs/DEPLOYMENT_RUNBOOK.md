@@ -38,7 +38,7 @@ Create a dedicated Supabase project for Bots Agric OS. Do not reuse an unrelated
 4. Configure a custom SMTP provider and verify sender/domain authentication before inviting client staff.
 5. Review invitation, confirmation and password-reset email templates.
 6. Set the invitation link expiry and email rate limits to the client's operational requirements.
-7. Test invitation delivery to an external address, acceptance, password setup, sign-in and role-scoped access.
+7. Test invitation delivery to an external address, callback code exchange, password setup, sign-in and role-scoped access.
 
 The application calls the Auth Admin invitation API only from a server action using `SUPABASE_SECRET_KEY`. A role is assigned through the organisation membership database function; no role is trusted from editable user metadata.
 
