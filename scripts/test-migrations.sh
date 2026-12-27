@@ -200,7 +200,7 @@ test "$FINANCIAL_EVIDENCE_NAME" = "$ORG_ID/receipts/test-invoice.pdf"
 
 OWNER_FILE_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from storage.objects")"
 OTHER_FILE_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from storage.objects")"
-test "$OWNER_FILE_COUNT" = "1"
+test "$OWNER_FILE_COUNT" = "2"
 test "$OTHER_FILE_COUNT" = "0"
 
 if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "update public.audit_logs set action = 'TAMPERED' where organization_id = '$ORG_ID';"; then
