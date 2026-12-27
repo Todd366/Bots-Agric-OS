@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Camera, Clock3, FileClock, HeartPulse, Pencil, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Camera, Clock3, FileClock, Pencil, ShieldCheck } from "lucide-react";
 import { getWorkspaceContext } from "@/lib/workspace";
 import { recordAnimalEvent, updateAnimalProfile, uploadAnimalPhoto } from "./actions";
 
@@ -72,7 +72,7 @@ export default async function AnimalDetailPage({
   const canUpload = ["owner", "admin", "farm_manager", "veterinarian", "worker"].includes(workspace.membership.role);
   const dateFormatter = new Intl.DateTimeFormat("en-BW", { dateStyle: "medium" });
   const dateTimeFormatter = new Intl.DateTimeFormat("en-BW", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Gaborone" });
-  const localNow = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString().slice(0, 16);
+  const localNow = new Date(animal.created_at).toISOString().slice(0, 16);
 
   return <main className="module-page animal-detail-page">
     <Link href="/livestock" className="back-link"><ArrowLeft size={16} /> Back to livestock register</Link>
@@ -128,7 +128,7 @@ export default async function AnimalDetailPage({
     </section>
 
     {canManage && <section className="module-panel event-form-panel">
-      <div className="panel-title"><div><h2>Record lifecycle event</h2><p>Sale, transfer, death and status changes update the animal's current status atomically.</p></div><span className="panel-icon"><FileClock size={17} /></span></div>
+      <div className="panel-title"><div><h2>Record lifecycle event</h2><p>Sale, transfer, death and status changes update the animal&apos;s current status atomically.</p></div><span className="panel-icon"><FileClock size={17} /></span></div>
       <form action={recordAnimalEvent} className="detail-form event-form">
         <input type="hidden" name="animalId" value={animal.id} />
         <label>Event type<select name="eventType" defaultValue="note"><option value="note">General note</option><option value="sale">Sale</option><option value="transfer_out">Transfer out</option><option value="transfer_in">Transfer in</option><option value="death">Death</option><option value="slaughter">Slaughter</option><option value="status_change">Mark missing / return active</option></select></label>
