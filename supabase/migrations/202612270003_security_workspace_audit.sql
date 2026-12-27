@@ -454,3 +454,176 @@ with check (private.has_org_access(
   organization_id,
   array['owner','admin','farm_manager','finance']::public.member_role[]
 ));
+
+
+-- Animal status can only change together with a lifecycle event.
+create or replace function private.guard_animal_status_change()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.status is distinct from old.status
+    and current_setting('app.allow_animal_status_transition', true) is distinct from 'on' then
+    raise exception 'Use record_animal_event to change an animal status' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function private.guard_animal_status_change() from public, anon, authenticated;
+
+drop trigger if exists animals_status_requires_event on public.animals;
+create trigger animals_status_requires_event
+before update of status on public.animals
+for each row execute function private.guard_animal_status_change();
+
+create or replace function public.record_animal_event(
+  p_organization_id uuid,
+  p_animal_id uuid,
+  p_event_type public.animal_event_type,
+  p_occurred_at timestamptz,
+  p_details jsonb default '{}'::jsonb,
+  p_notes text default null,
+  p_new_farm_id uuid default null
+)
+returns uuid
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_current_status public.animal_status;
+  v_new_status public.animal_status;
+  v_current_farm_id uuid;
+  v_target_farm_id uuid;
+  v_event_id uuid;
+begin
+  if (select auth.uid()) is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if not private.has_org_access(
+    p_organization_id,
+    array['owner','admin','farm_manager','worker']::public.member_role[]
+  ) then
+    raise exception 'You do not have permission to record animal events' using errcode = '42501';
+  end if;
+  if p_occurred_at is null then
+    raise exception 'Event date is required' using errcode = '22023';
+  end if;
+
+  select a.status, a.farm_id
+    into v_current_status, v_current_farm_id
+  from public.animals a
+  where a.id = p_animal_id and a.organization_id = p_organization_id
+  for update;
+
+  if not found then
+    raise exception 'Animal not found in this organisation' using errcode = 'P0002';
+  end if;
+
+  v_target_farm_id := v_current_farm_id;
+  case p_event_type
+    when 'sale' then v_new_status := 'sold';
+    when 'death' then v_new_status := 'deceased';
+    when 'slaughter' then v_new_status := 'slaughtered';
+    when 'transfer_out' then v_new_status := 'transferred';
+    when 'transfer_in' then
+      if v_current_status <> 'transferred' then
+        raise exception 'Only a transferred animal can be received into a farm' using errcode = '22023';
+      end if;
+      if p_new_farm_id is null or not exists (
+        select 1 from public.farms f
+        where f.id = p_new_farm_id and f.organization_id = p_organization_id and f.is_active
+      ) then
+        raise exception 'Choose an active destination farm in this organisation' using errcode = '22023';
+      end if;
+      v_new_status := 'active';
+      v_target_farm_id := p_new_farm_id;
+    when 'status_change' then
+      begin
+        v_new_status := nullif(p_details ->> 'new_status', '')::public.animal_status;
+      exception when invalid_text_representation then
+        raise exception 'Status change requires a valid new_status in event details' using errcode = '22023';
+      end;
+      if v_new_status not in ('active','missing') then
+        raise exception 'Manual status changes are limited to active or missing' using errcode = '22023';
+      end if;
+    else
+      v_new_status := null;
+  end case;
+
+  if v_new_status is not null then
+    if v_new_status = v_current_status then
+      raise exception 'Animal already has that status' using errcode = '22023';
+    end if;
+    if p_event_type <> 'transfer_in'
+      and not (v_current_status = 'active' or (v_current_status = 'missing' and v_new_status = 'active')) then
+      raise exception 'This lifecycle transition is not valid from the current status' using errcode = '22023';
+    end if;
+
+    perform set_config('app.allow_animal_status_transition', 'on', true);
+    update public.animals
+    set status = v_new_status,
+        farm_id = v_target_farm_id,
+        updated_at = now()
+    where id = p_animal_id and organization_id = p_organization_id;
+  end if;
+
+  insert into public.animal_events (
+    organization_id, animal_id, event_type, occurred_at, details, notes, recorded_by
+  ) values (
+    p_organization_id,
+    p_animal_id,
+    p_event_type,
+    p_occurred_at,
+    coalesce(p_details, '{}'::jsonb) || jsonb_build_object(
+      'previous_status', v_current_status,
+      'new_status', coalesce(v_new_status, v_current_status),
+      'farm_id', v_target_farm_id
+    ),
+    nullif(trim(p_notes), ''),
+    (select auth.uid())
+  )
+  returning id into v_event_id;
+
+  return v_event_id;
+end;
+$$;
+revoke all on function public.record_animal_event(uuid, uuid, public.animal_event_type, timestamptz, jsonb, text, uuid) from public, anon;
+grant execute on function public.record_animal_event(uuid, uuid, public.animal_event_type, timestamptz, jsonb, text, uuid) to authenticated;
+
+-- Media metadata is kept in Postgres; the actual file remains in a private Storage bucket.
+create table if not exists public.animal_media (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  animal_id uuid not null,
+  storage_path text not null unique,
+  content_type text not null check (content_type in ('image/jpeg','image/png','image/webp')),
+  byte_size integer not null check (byte_size between 1 and 10485760),
+  uploaded_by uuid not null references auth.users(id),
+  created_at timestamptz not null default now(),
+  foreign key (animal_id, organization_id) references public.animals(id, organization_id),
+  check (storage_path like organization_id::text || '/%')
+);
+
+alter table public.animal_media enable row level security;
+create policy "organisation members read animal media" on public.animal_media
+for select to authenticated using (private.has_org_access(organization_id));
+create policy "operational roles add animal media" on public.animal_media
+for insert to authenticated with check (
+  uploaded_by = (select auth.uid())
+  and private.has_org_access(
+    organization_id,
+    array['owner','admin','farm_manager','veterinarian','worker']::public.member_role[]
+  )
+);
+create policy "uploader or farm manager deletes animal media" on public.animal_media
+for delete to authenticated using (
+  uploaded_by = (select auth.uid())
+  or private.has_org_access(organization_id, array['owner','admin','farm_manager']::public.member_role[])
+);
+grant select, insert, delete on public.animal_media to authenticated;
+
+drop trigger if exists audit_animal_media on public.animal_media;
+create trigger audit_animal_media after insert or delete on public.animal_media
+for each row execute function private.write_audit_log();
