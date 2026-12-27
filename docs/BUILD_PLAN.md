@@ -60,3 +60,8 @@ The status above describes repository implementation, not a live client environm
 ## Release gates
 
 No production launch until: RLS policies are tested with multiple users/organisations; role changes are audited; storage policies are verified; backup and restore are demonstrated; scheduled jobs are tested for duplicate prevention; and client acceptance criteria are signed off.
+
+
+### Animal lifecycle history export
+
+A separate tenant-scoped export exposes immutable animal event history (birth, purchase, sale, transfer, death, slaughter, status changes and notes) rather than relying only on the current animal register. The export supports organisation-wide or selected-farm filtering and an inclusive UTC date range, with CSV, XLSX and PDF output. It is subject to the existing 10,000-row download cap. This does not replace the need for a full animal event timeline UI or a reviewed append-only audit policy.
