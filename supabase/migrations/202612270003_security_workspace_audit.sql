@@ -1,0 +1,335 @@
+-- Security and workspace integrity hardening.
+-- Membership lookups live in a non-exposed schema to avoid recursive RLS evaluation.
+
+create schema if not exists private;
+revoke all on schema private from public, anon;
+grant usage on schema private to authenticated;
+
+create or replace function private.has_org_access(
+  p_organization_id uuid,
+  p_roles public.member_role[] default null
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select
+    (select auth.uid()) is not null
+    and exists (
+      select 1
+      from public.memberships m
+      where m.organization_id = p_organization_id
+        and m.user_id = (select auth.uid())
+        and m.is_active
+        and (p_roles is null or m.role = any(p_roles))
+    );
+$$;
+
+create or replace function private.is_org_creator(p_organization_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select
+    (select auth.uid()) is not null
+    and exists (
+      select 1 from public.organizations o
+      where o.id = p_organization_id
+        and o.created_by = (select auth.uid())
+    );
+$$;
+
+revoke all on function private.has_org_access(uuid, public.member_role[]) from public, anon;
+revoke all on function private.is_org_creator(uuid) from public, anon;
+grant execute on function private.has_org_access(uuid, public.member_role[]) to authenticated;
+grant execute on function private.is_org_creator(uuid) to authenticated;
+
+-- Remove policies that queried memberships directly and could recurse.
+drop policy if exists "members read their organizations" on public.organizations;
+drop policy if exists "owners create organizations" on public.organizations;
+drop policy if exists "admins update organizations" on public.organizations;
+drop policy if exists "members read memberships" on public.memberships;
+drop policy if exists "owners admins manage memberships" on public.memberships;
+drop policy if exists "organisation creator claims owner membership" on public.memberships;
+drop policy if exists "farms_member_read" on public.farms;
+drop policy if exists "animals_member_read" on public.animals;
+drop policy if exists "animal_events_member_read" on public.animal_events;
+drop policy if exists "health_records_member_read" on public.health_records;
+drop policy if exists "breeding_records_member_read" on public.breeding_records;
+drop policy if exists "weight_records_member_read" on public.weight_records;
+drop policy if exists "finance_entries_member_read" on public.finance_entries;
+drop policy if exists "farm managers write farms" on public.farms;
+drop policy if exists "operational roles write animals" on public.animals;
+drop policy if exists "operational roles write animal events" on public.animal_events;
+drop policy if exists "health roles write health records" on public.health_records;
+drop policy if exists "managers write breeding records" on public.breeding_records;
+drop policy if exists "workers write weights" on public.weight_records;
+drop policy if exists "finance roles write entries" on public.finance_entries;
+drop policy if exists "admins read audit logs" on public.audit_logs;
+
+create policy "members read their organizations" on public.organizations
+for select to authenticated
+using (private.has_org_access(id));
+
+create policy "owners create organizations" on public.organizations
+for insert to authenticated
+with check (created_by = (select auth.uid()));
+
+create policy "owners and admins update organizations" on public.organizations
+for update to authenticated
+using (private.has_org_access(id, array['owner','admin']::public.member_role[]))
+with check (private.has_org_access(id, array['owner','admin']::public.member_role[]));
+
+create policy "members read memberships" on public.memberships
+for select to authenticated
+using (private.has_org_access(organization_id));
+
+create policy "owners and admins manage memberships" on public.memberships
+for all to authenticated
+using (private.has_org_access(organization_id, array['owner','admin']::public.member_role[]))
+with check (
+  private.has_org_access(organization_id, array['owner']::public.member_role[])
+  or (
+    private.has_org_access(organization_id, array['admin']::public.member_role[])
+    and role not in ('owner','admin')
+  )
+);
+
+create policy "organisation creator claims owner membership" on public.memberships
+for insert to authenticated
+with check (
+  user_id = (select auth.uid())
+  and role = 'owner'
+  and private.is_org_creator(organization_id)
+);
+
+create policy "organisation members read farms" on public.farms
+for select to authenticated using (private.has_org_access(organization_id));
+create policy "farm managers write farms" on public.farms
+for all to authenticated
+using (private.has_org_access(organization_id, array['owner','admin','farm_manager']::public.member_role[]))
+with check (private.has_org_access(organization_id, array['owner','admin','farm_manager']::public.member_role[]));
+
+create policy "organisation members read animals" on public.animals
+for select to authenticated using (private.has_org_access(organization_id));
+create policy "operational roles write animals" on public.animals
+for all to authenticated
+using (private.has_org_access(organization_id, array['owner','admin','farm_manager','worker']::public.member_role[]))
+with check (private.has_org_access(organization_id, array['owner','admin','farm_manager','worker']::public.member_role[]));
+
+create policy "organisation members read animal events" on public.animal_events
+for select to authenticated using (private.has_org_access(organization_id));
+create policy "operational roles write animal events" on public.animal_events
+for all to authenticated
+using (private.has_org_access(organization_id, array['owner','admin','farm_manager','worker']::public.member_role[]))
+with check (private.has_org_access(organization_id, array['owner','admin','farm_manager','worker']::public.member_role[]));
+
+create policy "organisation members read health records" on public.health_records
+for select to authenticated using (private.has_org_access(organization_id));
+create policy "health roles write health records" on public.health_records
+for all to authenticated
+using (private.has_org_access(organization_id, array['owner','admin','farm_manager','veterinarian']::public.member_role[]))
+with check (private.has_org_access(organization_id, array['owner','admin','farm_manager','veterinarian']::public.member_role[]));
+
+create policy "organisation members read breeding records" on public.breeding_records
+for select to authenticated using (private.has_org_access(organization_id));
+create policy "managers write breeding records" on public.breeding_records
+for all to authenticated
+using (private.has_org_access(organization_id, array['owner','admin','farm_manager','worker']::public.member_role[]))
+with check (private.has_org_access(organization_id, array['owner','admin','farm_manager','worker']::public.member_role[]));
+
+create policy "organisation members read weights" on public.weight_records
+for select to authenticated using (private.has_org_access(organization_id));
+create policy "workers write weights" on public.weight_records
+for all to authenticated
+using (private.has_org_access(organization_id, array['owner','admin','farm_manager','worker']::public.member_role[]))
+with check (private.has_org_access(organization_id, array['owner','admin','farm_manager','worker']::public.member_role[]));
+
+create policy "organisation members read finance" on public.finance_entries
+for select to authenticated using (private.has_org_access(organization_id));
+create policy "finance roles write entries" on public.finance_entries
+for all to authenticated
+using (private.has_org_access(organization_id, array['owner','admin','farm_manager','finance']::public.member_role[]))
+with check (private.has_org_access(organization_id, array['owner','admin','farm_manager','finance']::public.member_role[]));
+
+create policy "admins read audit logs" on public.audit_logs
+for select to authenticated
+using (private.has_org_access(organization_id, array['owner','admin']::public.member_role[]));
+
+-- The workspace is created atomically: organisation, owner membership and first farm.
+create or replace function public.create_workspace(
+  p_organization_name text,
+  p_farm_name text,
+  p_district text default null,
+  p_village text default null
+)
+returns table (organization_id uuid, farm_id uuid)
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_organization_id uuid;
+  v_farm_id uuid;
+begin
+  if (select auth.uid()) is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if length(trim(coalesce(p_organization_name, ''))) not between 2 and 160 then
+    raise exception 'Organisation name must contain 2 to 160 characters' using errcode = '22023';
+  end if;
+  if length(trim(coalesce(p_farm_name, ''))) not between 2 and 120 then
+    raise exception 'Farm name must contain 2 to 120 characters' using errcode = '22023';
+  end if;
+
+  insert into public.organizations (name, created_by)
+  values (trim(p_organization_name), (select auth.uid()))
+  returning id into v_organization_id;
+
+  insert into public.memberships (organization_id, user_id, role, is_active)
+  values (v_organization_id, (select auth.uid()), 'owner', true);
+
+  insert into public.farms (organization_id, name, district, village)
+  values (v_organization_id, trim(p_farm_name), nullif(trim(p_district), ''), nullif(trim(p_village), ''))
+  returning id into v_farm_id;
+
+  return query select v_organization_id, v_farm_id;
+end;
+$$;
+revoke all on function public.create_workspace(text, text, text, text) from public, anon;
+grant execute on function public.create_workspace(text, text, text, text) to authenticated;
+
+-- Automatically record important data changes. The trigger is narrowly scoped;
+-- normal authenticated users cannot insert, update or delete audit rows directly.
+create or replace function private.write_audit_log()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_before jsonb;
+  v_after jsonb;
+  v_row jsonb;
+  v_org_id uuid;
+  v_record_id text;
+begin
+  if tg_op = 'INSERT' then
+    v_after := to_jsonb(new);
+    v_row := v_after;
+  elsif tg_op = 'UPDATE' then
+    v_before := to_jsonb(old);
+    v_after := to_jsonb(new);
+    v_row := v_after;
+  else
+    v_before := to_jsonb(old);
+    v_row := v_before;
+  end if;
+
+  v_org_id := (v_row ->> 'organization_id')::uuid;
+  v_record_id := coalesce(v_row ->> 'id', v_row ->> 'user_id');
+
+  if v_org_id is not null then
+    insert into public.audit_logs (
+      organization_id, actor_id, action, table_name, record_id, before_data, after_data
+    ) values (
+      v_org_id, (select auth.uid()), tg_op, tg_table_name, v_record_id, v_before, v_after
+    );
+  end if;
+
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end;
+$$;
+revoke all on function private.write_audit_log() from public, anon, authenticated;
+
+create or replace function private.prevent_audit_log_mutation()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  raise exception 'Audit history is append-only' using errcode = '42501';
+end;
+$$;
+revoke all on function private.prevent_audit_log_mutation() from public, anon, authenticated;
+
+drop trigger if exists audit_logs_immutable on public.audit_logs;
+create trigger audit_logs_immutable before update or delete on public.audit_logs
+for each row execute function private.prevent_audit_log_mutation();
+
+do $$
+declare t text;
+begin
+  foreach t in array array[
+    'organizations','memberships','farms','animals','animal_events',
+    'health_records','breeding_records','weight_records','finance_entries'
+  ] loop
+    execute format('drop trigger if exists %I on public.%I', 'audit_' || t, t);
+    execute format(
+      'create trigger %I after insert or update or delete on public.%I for each row execute function private.write_audit_log()',
+      'audit_' || t, t
+    );
+  end loop;
+end $$;
+
+-- Explicit table grants are still constrained by the RLS policies above.
+grant select, insert, update, delete on
+  public.organizations, public.memberships, public.farms, public.animals,
+  public.animal_events, public.health_records, public.breeding_records,
+  public.weight_records, public.finance_entries to authenticated;
+grant select on public.audit_logs to authenticated;
+
+-- Replace storage policies that performed recursive membership-table lookups.
+drop policy if exists "organisation members read private farm files" on storage.objects;
+drop policy if exists "farm roles upload private farm files" on storage.objects;
+drop policy if exists "farm roles update private farm files" on storage.objects;
+drop policy if exists "farm admins delete private farm files" on storage.objects;
+
+create policy "organisation members read private farm files"
+on storage.objects for select to authenticated
+using (
+  bucket_id in ('animal-media','farm-documents','financial-evidence')
+  and private.has_org_access(((storage.foldername(name))[1])::uuid)
+);
+
+create policy "farm roles upload private farm files"
+on storage.objects for insert to authenticated
+with check (
+  bucket_id in ('animal-media','farm-documents','financial-evidence')
+  and private.has_org_access(
+    ((storage.foldername(name))[1])::uuid,
+    array['owner','admin','farm_manager','veterinarian','worker','finance']::public.member_role[]
+  )
+);
+
+create policy "farm roles update private farm files"
+on storage.objects for update to authenticated
+using (
+  bucket_id in ('animal-media','farm-documents','financial-evidence')
+  and private.has_org_access(
+    ((storage.foldername(name))[1])::uuid,
+    array['owner','admin','farm_manager','veterinarian','worker','finance']::public.member_role[]
+  )
+)
+with check (
+  bucket_id in ('animal-media','farm-documents','financial-evidence')
+  and private.has_org_access(
+    ((storage.foldername(name))[1])::uuid,
+    array['owner','admin','farm_manager','veterinarian','worker','finance']::public.member_role[]
+  )
+);
+
+create policy "farm admins delete private farm files"
+on storage.objects for delete to authenticated
+using (
+  bucket_id in ('animal-media','farm-documents','financial-evidence')
+  and private.has_org_access(
+    ((storage.foldername(name))[1])::uuid,
+    array['owner','admin','farm_manager']::public.member_role[]
+  )
+);
