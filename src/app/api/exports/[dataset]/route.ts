@@ -51,24 +51,27 @@ function excelColumn(index: number): string {
   return label;
 }
 
-function xlsxResponse(dataset: string, headers: string[], rows: CsvRow[]) {
-  const allRows: CsvRow[] = [headers, ...rows];
+
+function xlsxResponse(dataset: string, organizationName: string, headers: string[], rows: CsvRow[]) {
+  const reportDate = new Date().toISOString().slice(0, 10);
+  const title = `BOTS AGRIC OS | ${organizationName} | ${dataset.toUpperCase()} | ${reportDate}`;
+  const allRows: CsvRow[] = [[title], headers, ...rows];
   const lastColumn = excelColumn(Math.max(headers.length - 1, 0));
-  const lastRow = Math.max(1, allRows.length);
+  const lastRow = Math.max(2, allRows.length);
   const columnWidths = headers.map((header, index) =>
     `<col min="${index + 1}" max="${index + 1}" width="${Math.min(34, Math.max(13, header.length + 3))}" customWidth="1"/>`,
   ).join("");
   const sheetRows = allRows.map((row, rowIndex) => {
     const cells = row.map((value, columnIndex) => {
       const reference = `${excelColumn(columnIndex)}${rowIndex + 1}`;
-      const style = rowIndex === 0 ? 1 : rowIndex % 2 === 0 ? 2 : 0;
+      const style = rowIndex === 0 ? 3 : rowIndex === 1 ? 1 : rowIndex % 2 === 0 ? 2 : 0;
       if (typeof value === "number" && Number.isFinite(value)) {
         return `<c r="${reference}" s="${style}"><v>${value}</v></c>`;
       }
       const text = value == null ? "" : String(value);
       return `<c r="${reference}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${xmlEscape(text)}</t></is></c>`;
     }).join("");
-    return `<row r="${rowIndex + 1}">${cells}</row>`;
+    return `<row r="${rowIndex + 1}"${rowIndex < 2 ? ' ht="24" customHeight="1"' : ""}>${cells}</row>`;
   }).join("");
 
   const safeSheetName = dataset.slice(0, 31) || "Report";
@@ -95,22 +98,24 @@ function xlsxResponse(dataset: string, headers: string[], rows: CsvRow[]) {
       '</Relationships>'),
     "xl/styles.xml": strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-      '<fonts count="2"><font><sz val="10"/><name val="Arial"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="10"/><name val="Arial"/></font></fonts>' +
-      '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
+      '<fonts count="3"><font><sz val="10"/><name val="Arial"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="10"/><name val="Arial"/></font><font><b/><color rgb="FF173B32"/><sz val="14"/><name val="Arial"/></font></fonts>' +
+      '<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
       '<fill><patternFill patternType="solid"><fgColor rgb="FF173B32"/><bgColor indexed="64"/></patternFill></fill>' +
-      '<fill><patternFill patternType="solid"><fgColor rgb="FFF3F6F4"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+      '<fill><patternFill patternType="solid"><fgColor rgb="FFF3F6F4"/><bgColor indexed="64"/></patternFill></fill>' +
+      '<fill><patternFill patternType="solid"><fgColor rgb="FFE6F0EA"/><bgColor indexed="64"/></patternFill></fill></fills>' +
       '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
       '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-      '<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+      '<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
       '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>' +
-      '<xf numFmtId="0" fontId="0" fillId="3" borderId="0" xfId="0" applyFill="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs>' +
+      '<xf numFmtId="0" fontId="0" fillId="3" borderId="0" xfId="0" applyFill="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>' +
+      '<xf numFmtId="0" fontId="2" fillId="4" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf></cellXfs>' +
       '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'),
     "xl/worksheets/sheet1.xml": strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
       `<dimension ref="A1:${lastColumn}${lastRow}"/>` +
-      '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+      '<sheetViews><sheetView workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
       '<sheetFormatPr defaultRowHeight="18"/>' +
-      `<cols>${columnWidths}</cols><sheetData>${sheetRows}</sheetData><autoFilter ref="A1:${lastColumn}${lastRow}"/></worksheet>`),
+      `<cols>${columnWidths}</cols><sheetData>${sheetRows}</sheetData><mergeCells count="1"><mergeCell ref="A1:${lastColumn}1"/></mergeCells><autoFilter ref="A2:${lastColumn}${lastRow}"/></worksheet>`),
   };
   const zipped = zipSync(files, { level: 6 });
   const body = new ArrayBuffer(zipped.byteLength);
@@ -126,8 +131,10 @@ function xlsxResponse(dataset: string, headers: string[], rows: CsvRow[]) {
   });
 }
 
-async function pdfResponse(dataset: string, headers: string[], rows: CsvRow[]) {
+async function pdfResponse(dataset: string, organizationName: string, headers: string[], rows: CsvRow[]) {
   const document = await PDFDocument.create();
+  document.setTitle(`${dataset} report - ${organizationName}`);
+  document.setAuthor("Bots Agric OS");
   const regular = await document.embedFont(StandardFonts.Helvetica);
   const bold = await document.embedFont(StandardFonts.HelveticaBold);
   const pageWidth = 842;
@@ -143,7 +150,7 @@ async function pdfResponse(dataset: string, headers: string[], rows: CsvRow[]) {
   for (let pageIndex = 0; pageIndex < pageCount; pageIndex += 1) {
     const page = document.addPage([pageWidth, pageHeight]);
     page.drawText("BOTS AGRIC OS", { x: margin, y: pageHeight - 30, size: 10, font: bold, color: rgb(0.09, 0.23, 0.19) });
-    page.drawText(`${dataset.toUpperCase()} REPORT | ${new Date().toISOString().slice(0, 10)}`, {
+    page.drawText(`${dataset.toUpperCase()} REPORT | ${organizationName.slice(0, 72)} | ${new Date().toISOString().slice(0, 10)}`, {
       x: margin, y: pageHeight - 46, size: 8, font: regular, color: rgb(0.25, 0.29, 0.27),
     });
     page.drawText(`Rows: ${rows.length} | Page ${pageIndex + 1} of ${pageCount}`, {
@@ -300,8 +307,8 @@ export async function GET(
   }
 
   const format = new URL(request.url).searchParams.get("format") ?? "csv";
-  if (format === "xlsx") return xlsxResponse(dataset, headers, rows);
-  if (format === "pdf") return pdfResponse(dataset, headers, rows);
+  if (format === "xlsx") return xlsxResponse(dataset, workspace.organization.name, headers, rows);
+  if (format === "pdf") return pdfResponse(dataset, workspace.organization.name, headers, rows);
   if (format !== "csv") return failed("Unsupported export format. Use csv, xlsx or pdf.");
   return csvResponse(dataset, headers, rows);
 }
