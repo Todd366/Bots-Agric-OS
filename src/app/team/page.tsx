@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, ShieldCheck, UserPlus, Users } from "lucide-react";
 import { getWorkspaceContext } from "@/lib/workspace";
-import { addMember, inviteMember, manageMember } from "./actions";
+import { addMember, inviteMember, manageMember, assignMemberFarms } from "./actions";
 
 const errors: Record<string, string> = {
   invalid: "Enter a valid user ID and role.",
@@ -12,6 +12,9 @@ const errors: Record<string, string> = {
   "invites-not-configured": "Email invitations need the server-only SUPABASE_SECRET_KEY environment variable.",
   "callback-not-configured": "Set NEXT_PUBLIC_SITE_URL to the HTTPS address of this application and allow-list its /auth/callback URL in Supabase Auth settings.",
   invite: "The invitation could not be sent. Check the email address and SMTP configuration. Existing accounts can be added by user ID.",
+  "invalid-farm-assignment": "Select valid farms from this organisation.",
+  "member-not-found": "The active team member could not be found.",
+  "farm-assignment": "Farm access could not be updated. Check the member and farm assignments.",
 };
 const roles = ["admin", "farm_manager", "veterinarian", "worker", "finance", "viewer"] as const;
 const roleLabels: Record<string, string> = {
@@ -27,9 +30,9 @@ const roleLabels: Record<string, string> = {
 export default async function TeamPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; added?: string; updated?: string; invited?: string; userId?: string }>;
+  searchParams: Promise<{ error?: string; added?: string; updated?: string; invited?: string; userId?: string; "farms-updated"?: string }>;
 }) {
-  const { error, added, updated, invited, userId } = await searchParams;
+  const { error, added, updated, invited, userId } = await searchParams;\n  const params = await searchParams;
   const workspace = await getWorkspaceContext();
   if (!workspace) {
     return <main className="module-page"><Link href="/" className="back-link"><ArrowLeft size={16} /> Back to overview</Link><section className="module-panel"><h1>Team & access</h1><p>Connect Supabase to manage organisation memberships.</p></section></main>;
@@ -41,7 +44,7 @@ export default async function TeamPage({
     .eq("organization_id", workspace.organization.id)
     .order("created_at", { ascending: true });
 
-  const userIds = (memberships ?? []).map((member) => member.user_id);
+  const { data: farmAssignments } = await workspace.supabase\n    .from("farm_memberships")\n    .select("user_id, farm_id, is_active")\n    .eq("organization_id", workspace.organization.id);\n  const assignedByUser = new Map<string, string[]>();\n  for (const assignment of farmAssignments ?? []) {\n    if (!assignment.is_active) continue;\n    const current = assignedByUser.get(assignment.user_id) ?? [];\n    current.push(assignment.farm_id);\n    assignedByUser.set(assignment.user_id, current);\n  }\n  const userIds = (memberships ?? []).map((member) => member.user_id);
   const { data: profiles, error: profileError } = userIds.length
     ? await workspace.supabase.from("profiles").select("id, email, display_name").in("id", userIds)
     : { data: [], error: null };
@@ -56,7 +59,7 @@ export default async function TeamPage({
     <div className="livestock-heading"><div><div className="eyebrow">BOTS AGRIC OS / {workspace.organization.name.toUpperCase()}</div><h1>Team & access</h1><p>Organisation members, roles and account access.</p></div><span className="build-status">ROLE CONTROL</span></div>
     {added && <div className="success-banner" role="status">Account added to the organisation.</div>}
     {updated && <div className="success-banner" role="status">Membership settings updated and audit history recorded.</div>}
-    {invited && <div className="success-banner" role="status">Invitation email sent and organisation membership created. The invited person must accept the email link before signing in.</div>}
+    {invited && <div className="success-banner" role="status">Invitation email sent and organisation membership created. The invited person must accept the email link before signing in.</div>}\n    {params["farms-updated"] && <div className="success-banner" role="status">Farm access assignments saved.</div>}
     {error === "membership-after-invite" && <div className="auth-error" role="alert">The invitation email was sent, but membership assignment did not finish. Add the invited account manually using this user ID: <code>{userId ?? "unavailable"}</code></div>}
     {error && error !== "membership-after-invite" && <div className="auth-error" role="alert">{errors[error] ?? "An error occurred."}</div>}
     {(membershipError || profileError) && <div className="auth-error" role="alert">The team directory could not be fully loaded. Check profile access and membership policies.</div>}
@@ -95,7 +98,7 @@ export default async function TeamPage({
           <div className="team-member-controls">
             <span className={"animal-status " + (member.is_active ? "active" : "missing")}>{member.is_active ? "Active" : "Inactive"}</span>
             <span className="team-role-label">{roleLabels[member.role] ?? member.role}</span>
-            {canManage && !protectedMember && <form action={manageMember} className="team-manage-form"><input type="hidden" name="userId" value={member.user_id} /><label>Role<select name="role" defaultValue={member.role}>{roles.filter((role) => workspace.membership.role === "owner" || role !== "admin").map((role) => <option key={role} value={role}>{roleLabels[role]}</option>)}</select></label><label className="team-active-toggle"><input type="checkbox" name="isActive" defaultChecked={member.is_active} /> Active access</label><button type="submit">Save</button></form>}
+            {canManage && !protectedMember && <><form action={manageMember} className="team-manage-form"><input type="hidden" name="userId" value={member.user_id} /><label>Role<select name="role" defaultValue={member.role}>{roles.filter((role) => workspace.membership.role === "owner" || role !== "admin").map((role) => <option key={role} value={role}>{roleLabels[role]}</option>)}</select></label><label className="team-active-toggle"><input type="checkbox" name="isActive" defaultChecked={member.is_active} /> Active access</label><button type="submit">Save</button></form>{member.is_active && <details className="team-existing-account"><summary>Farm access ({assignedByUser.get(member.user_id)?.length ?? 0} assigned)</summary><form action={assignMemberFarms} className="team-manage-form"><input type="hidden" name="userId" value={member.user_id} />{workspace.farms.map((farm) => <label key={farm.id} className="team-active-toggle"><input type="checkbox" name="farmIds" value={farm.id} defaultChecked={assignedByUser.get(member.user_id)?.includes(farm.id) ?? false} /> {farm.name}</label>)}<button type="submit">Save farm access</button><small>Saving an empty selection removes farm access. New members cannot see farm records until assigned.</small></form></details>}</>}
           </div>
         </article>;
       })}</div>}
