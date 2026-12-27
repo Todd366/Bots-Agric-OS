@@ -40,13 +40,14 @@ create table public.farms (
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  unique (organization_id, name)
+  unique (organization_id, name),
+  unique (id, organization_id)
 );
 
 create table public.animals (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null references public.organizations(id) on delete cascade,
-  farm_id uuid not null references public.farms(id),
+  farm_id uuid not null,
   tag_number text not null,
   name text,
   species text not null,
@@ -56,13 +57,17 @@ create table public.animals (
   acquired_at date,
   acquisition_price numeric(14,2) check (acquisition_price is null or acquisition_price >= 0),
   status public.animal_status not null default 'active',
-  mother_id uuid references public.animals(id),
-  father_id uuid references public.animals(id),
+  mother_id uuid,
+  father_id uuid,
   notes text,
   created_by uuid references auth.users(id),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (farm_id, tag_number),
+  unique (id, organization_id),
+  foreign key (farm_id, organization_id) references public.farms(id, organization_id),
+  foreign key (mother_id, organization_id) references public.animals(id, organization_id),
+  foreign key (father_id, organization_id) references public.animals(id, organization_id),
   check (mother_id is null or mother_id <> id),
   check (father_id is null or father_id <> id)
 );
@@ -72,13 +77,14 @@ create index animals_parentage_idx on public.animals(mother_id, father_id);
 create table public.animal_events (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null references public.organizations(id) on delete cascade,
-  animal_id uuid not null references public.animals(id),
+  animal_id uuid not null,
   event_type public.animal_event_type not null,
   occurred_at timestamptz not null,
   details jsonb not null default '{}'::jsonb,
   notes text,
   recorded_by uuid references auth.users(id),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  foreign key (animal_id, organization_id) references public.animals(id, organization_id)
 );
 create index animal_events_animal_date_idx on public.animal_events(animal_id, occurred_at desc);
 
@@ -95,7 +101,8 @@ create table public.health_records (
   administered_by uuid references auth.users(id),
   veterinarian text,
   notes text,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  foreign key (animal_id, organization_id) references public.animals(id, organization_id)
 );
 create index health_due_idx on public.health_records(organization_id, next_due_at) where next_due_at is not null;
 
@@ -103,8 +110,8 @@ create table public.breeding_records (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null references public.organizations(id) on delete cascade,
   farm_id uuid not null references public.farms(id),
-  female_animal_id uuid not null references public.animals(id),
-  male_animal_id uuid references public.animals(id),
+  female_animal_id uuid not null,
+  male_animal_id uuid,
   breeding_date date not null,
   expected_check_date date,
   expected_birth_date date,
@@ -112,7 +119,10 @@ create table public.breeding_records (
   outcome text check (outcome in ('pending', 'confirmed_pregnant', 'not_pregnant', 'birth', 'unsuccessful', 'unknown')),
   notes text,
   recorded_by uuid references auth.users(id),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  foreign key (farm_id, organization_id) references public.farms(id, organization_id),
+  foreign key (female_animal_id, organization_id) references public.animals(id, organization_id),
+  foreign key (male_animal_id, organization_id) references public.animals(id, organization_id)
 );
 
 create table public.weight_records (
@@ -125,7 +135,8 @@ create table public.weight_records (
   notes text,
   recorded_by uuid references auth.users(id),
   created_at timestamptz not null default now(),
-  unique (animal_id, measured_at)
+  unique (animal_id, measured_at),
+  foreign key (animal_id, organization_id) references public.animals(id, organization_id)
 );
 create index weight_records_animal_date_idx on public.weight_records(animal_id, measured_at);
 
@@ -141,7 +152,8 @@ create table public.finance_entries (
   occurred_on date not null,
   reference text,
   recorded_by uuid references auth.users(id),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  foreign key (farm_id, organization_id) references public.farms(id, organization_id)
 );
 create index finance_org_date_idx on public.finance_entries(organization_id, occurred_on desc);
 
@@ -193,13 +205,29 @@ create policy "members read memberships" on public.memberships for select to aut
 using (exists (select 1 from public.memberships mine where mine.organization_id = memberships.organization_id and mine.user_id = (select auth.uid()) and mine.is_active));
 create policy "owners admins manage memberships" on public.memberships for all to authenticated
 using (exists (select 1 from public.memberships mine where mine.organization_id = memberships.organization_id and mine.user_id = (select auth.uid()) and mine.is_active and mine.role in ('owner','admin')))
-with check (exists (select 1 from public.memberships mine where mine.organization_id = memberships.organization_id and mine.user_id = (select auth.uid()) and mine.is_active and mine.role in ('owner','admin')));
+with check (
+  exists (
+    select 1 from public.memberships mine
+    where mine.organization_id = memberships.organization_id and mine.user_id = (select auth.uid())
+      and mine.is_active
+      and (
+        mine.role = 'owner'
+        or (mine.role = 'admin' and memberships.role not in ('owner','admin'))
+      )
+  )
+);
+create policy "organisation creator claims owner membership" on public.memberships for insert to authenticated
+with check (
+  user_id = (select auth.uid())
+  and role = 'owner'
+  and exists (select 1 from public.organizations o where o.id = organization_id and o.created_by = (select auth.uid()))
+);
 
 -- Farm and record policies use organization membership; privileged write rules are refined per workflow.
 do $$
 declare t text;
 begin
-  foreach t in array array['farms','animals','animal_events','health_records','breeding_records','weight_records','finance_entries','audit_logs'] loop
+  foreach t in array array['farms','animals','animal_events','health_records','breeding_records','weight_records','finance_entries'] loop
     execute format('create policy %I on public.%I for select to authenticated using (exists (select 1 from public.memberships m where m.organization_id = %I.organization_id and m.user_id = (select auth.uid()) and m.is_active))', t || '_member_read', t, t);
   end loop;
 end $$;
