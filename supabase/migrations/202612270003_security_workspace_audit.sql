@@ -806,3 +806,37 @@ end;
 $$;
 revoke all on function public.update_breeding_outcome(uuid, uuid, text, date, text) from public, anon;
 grant execute on function public.update_breeding_outcome(uuid, uuid, text, date, text) to authenticated;
+
+
+-- Financial summaries aggregate the full ledger while preserving source-table RLS.
+create or replace view public.finance_monthly_summary
+with (security_invoker = true)
+as
+select
+  organization_id,
+  currency_code,
+  date_trunc('month', occurred_on)::date as month_start,
+  coalesce(sum(amount) filter (where entry_type = 'income'), 0)::numeric(14,2) as income_total,
+  coalesce(sum(amount) filter (where entry_type = 'expense'), 0)::numeric(14,2) as expense_total,
+  (coalesce(sum(amount) filter (where entry_type = 'income'), 0)
+    - coalesce(sum(amount) filter (where entry_type = 'expense'), 0))::numeric(14,2) as net_total,
+  count(*)::bigint as entry_count
+from public.finance_entries
+group by organization_id, currency_code, date_trunc('month', occurred_on)::date;
+
+create or replace view public.finance_annual_summary
+with (security_invoker = true)
+as
+select
+  organization_id,
+  currency_code,
+  extract(year from occurred_on)::integer as report_year,
+  coalesce(sum(amount) filter (where entry_type = 'income'), 0)::numeric(14,2) as income_total,
+  coalesce(sum(amount) filter (where entry_type = 'expense'), 0)::numeric(14,2) as expense_total,
+  (coalesce(sum(amount) filter (where entry_type = 'income'), 0)
+    - coalesce(sum(amount) filter (where entry_type = 'expense'), 0))::numeric(14,2) as net_total,
+  count(*)::bigint as entry_count
+from public.finance_entries
+group by organization_id, currency_code, extract(year from occurred_on)::integer;
+
+grant select on public.finance_monthly_summary, public.finance_annual_summary to authenticated;
