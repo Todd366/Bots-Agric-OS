@@ -1026,7 +1026,7 @@ begin
     and m.user_id = (select auth.uid())
     and m.is_active;
 
-  if v_actor_role not in ('owner','admin') then
+  if v_actor_role is null or v_actor_role not in ('owner','admin') then
     raise exception 'Only owners and admins can manage members' using errcode = '42501';
   end if;
   if p_user_id = (select auth.uid()) then
