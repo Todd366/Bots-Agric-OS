@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getWorkspaceContext } from "@/lib/workspace";
 import {
   Activity, ArrowRight, ArrowUpRight, Beef, CalendarDays,
   ClipboardList, Coins, Egg, HeartPulse, Leaf, Scale, ShieldCheck, Sprout,
@@ -15,13 +16,27 @@ const modules = [
 ];
 
 const metrics = [
-  { label: "Active animals", value: "—", note: "Register not connected", icon: Beef },
-  { label: "Health actions due", value: "—", note: "Schedules not connected", icon: HeartPulse },
-  { label: "Breeding records", value: "—", note: "No records loaded", icon: Sprout },
-  { label: "Monthly expenses", value: "—", note: "Ledger not connected", icon: Coins },
+  { label: "Active animals", value: liveMetrics ? liveMetrics.activeAnimals.toLocaleString("en-BW") : "—", note: liveMetrics ? liveMetrics.animals + " total registered" : "Register not connected", icon: Beef },
+  { label: "Health actions due", value: liveMetrics ? liveMetrics.healthDue.toLocaleString("en-BW") : "—", note: liveMetrics ? "Due or overdue records" : "Schedules not connected", icon: HeartPulse },
+  { label: "Breeding records", value: liveMetrics ? liveMetrics.breeding.toLocaleString("en-BW") : "—", note: liveMetrics ? "Recorded breeding events" : "No records loaded", icon: Sprout },
+  { label: "Monthly expenses", value: liveMetrics ? new Intl.NumberFormat("en-BW", { style: "currency", currency: workspace?.organization.currency_code ?? "BWP", maximumFractionDigits: 0 }).format(liveMetrics.monthlyExpenses) : "—", note: liveMetrics ? "Expenses recorded this month" : "Ledger not connected", icon: Coins },
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  const workspace = await getWorkspaceContext();
+  let liveMetrics: { activeAnimals: number; animals: number; healthDue: number; breeding: number; monthlyExpenses: number } | null = null;
+  if (workspace) {
+    const monthStart = new Date();
+    monthStart.setDate(1);
+    const [{ count: animals }, { count: activeAnimals }, { count: healthDue }, { count: breeding }, { data: expenses }] = await Promise.all([
+      workspace.supabase.from("animals").select("id", { count: "exact", head: true }).eq("organization_id", workspace.organization.id),
+      workspace.supabase.from("animals").select("id", { count: "exact", head: true }).eq("organization_id", workspace.organization.id).eq("status", "active"),
+      workspace.supabase.from("health_records").select("id", { count: "exact", head: true }).eq("organization_id", workspace.organization.id).lte("next_due_at", new Date().toISOString()),
+      workspace.supabase.from("breeding_records").select("id", { count: "exact", head: true }).eq("organization_id", workspace.organization.id),
+      workspace.supabase.from("finance_entries").select("amount").eq("organization_id", workspace.organization.id).eq("entry_type", "expense").gte("occurred_on", monthStart.toISOString().slice(0, 10)),
+    ]);
+    liveMetrics = { animals: animals ?? 0, activeAnimals: activeAnimals ?? 0, healthDue: healthDue ?? 0, breeding: breeding ?? 0, monthlyExpenses: (expenses ?? []).reduce((sum, item) => sum + Number(item.amount), 0) };
+  }
   return (
     <main className="app-shell">
       <aside className="sidebar">
@@ -61,8 +76,8 @@ export default function HomePage() {
 
           <div className="setup-banner">
             <div className="setup-icon"><ShieldCheck size={20} /></div>
-            <div><strong>Workspace foundation is ready for configuration</strong><p>Connect a Supabase project and complete organisation setup before entering live farm records. No demo figures are presented as real farm data.</p></div>
-            <Link href="/setup" className="banner-link">Configure <ArrowRight size={15} /></Link>
+            <div><strong>{workspace ? workspace.organization.name : "Workspace foundation is ready for configuration"}</strong><p>{workspace ? "Live indicators are calculated from records stored in this organisation." : "Connect a Supabase project and complete organisation setup before entering live farm records. No demo figures are presented as real farm data."}</p></div>
+            <Link href={workspace ? "/livestock" : "/setup"} className="banner-link">{workspace ? "Open register" : "Configure"} <ArrowRight size={15} /></Link>
           </div>
 
           <div className="section-heading"><div><h2>Farm indicators</h2><p>Live values will appear after your farm register is connected.</p></div><span className="period-label">CURRENT PERIOD</span></div>
