@@ -131,3 +131,21 @@
 .animal-status.pending{background:#edf0f3;color:#59636f}
 .animal-status.not_pregnant,.animal-status.unsuccessful{background:#fce9e7;color:#a3382d}
 @media(max-width:600px){.breeding-form{grid-template-columns:1fr}.breeding-full-field{grid-column:auto}.breeding-form-actions{align-items:stretch;flex-direction:column}.breeding-dates{grid-template-columns:1fr 1fr}.breeding-outcome-form{grid-template-columns:1fr}.breeding-outcome-form button{width:100%}}
+
+.growth-page{display:flex;flex-direction:column;gap:18px}
+.growth-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:18px}
+.growth-form label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:11px;font-weight:600}
+.growth-form input,.growth-form select,.growth-form textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);padding:10px;font:12px 'DM Sans',sans-serif}
+.growth-form textarea{resize:vertical}
+.growth-full-field{grid-column:1/-1}
+.growth-form-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.growth-form-actions span{font-size:10px;color:var(--muted)}
+.growth-form-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:9px 13px;border:0;border-radius:8px;background:var(--green);color:white;font:600 11px 'DM Sans',sans-serif;cursor:pointer}
+.growth-series-list{display:grid;gap:12px;margin-top:18px}
+.growth-series{display:grid;grid-template-columns:minmax(110px,1fr) minmax(100px,120px) minmax(125px,auto);align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid var(--line)}
+.growth-series:last-child{border-bottom:0}
+.growth-series-label,.growth-series-value{display:flex;flex-direction:column;gap:4px;min-width:0}
+.growth-series-label b,.growth-series-value b{font-size:11px;overflow-wrap:anywhere}
+.growth-series-label small,.growth-series-value small{font-size:10px;color:var(--muted)}
+.growth-series svg{width:100%;height:32px;color:var(--green);overflow:visible}
+@media(max-width:560px){.growth-form{grid-template-columns:1fr}.growth-full-field{grid-column:auto}.growth-form-actions{align-items:stretch;flex-direction:column}.growth-series{grid-template-columns:1fr 100px}.growth-series svg{grid-column:2;grid-row:1/3}.growth-series-value{grid-column:1}}
