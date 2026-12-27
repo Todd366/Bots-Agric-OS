@@ -1,8 +1,8 @@
 import Link from "next/link";
 import {
-  Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Beef, CalendarDays,
+  Activity, ArrowRight, ArrowUpRight, Beef, CalendarDays,
   ClipboardList, Coins, Egg, HeartPulse, Leaf, Scale, ShieldCheck, Sprout,
-  TrendingUp, Users, Wheat,
+  Users, Wheat,
 } from "lucide-react";
 
 const modules = [
