@@ -194,10 +194,9 @@ if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "set role authenticated; select se
   echo "Worker unexpectedly uploaded financial evidence"
   exit 1
 fi
-if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "set role authenticated; select set_config('request.jwt.claim.sub', '$FINANCE_ID', false); update storage.objects set name = '$ORG_ID/receipts/replaced.pdf' where id = 2;"; then
-  echo "Financial evidence unexpectedly allowed replacement"
-  exit 1
-fi
+run_as_user "$FINANCE_ID" "update storage.objects set name = '$ORG_ID/receipts/replaced.pdf' where id = 2"
+FINANCIAL_EVIDENCE_NAME="$(run_as_user "$OWNER_ID" "select name from storage.objects where id = 2")"
+test "$FINANCIAL_EVIDENCE_NAME" = "$ORG_ID/receipts/test-invoice.pdf"
 
 OWNER_FILE_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from storage.objects")"
 OTHER_FILE_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from storage.objects")"
