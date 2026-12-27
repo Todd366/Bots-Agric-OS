@@ -219,6 +219,8 @@ export async function GET(
   const search = new URL(request.url).searchParams;
   const fromDate = search.get("from") ?? "";
   const toDate = search.get("to") ?? "";
+  const farmId = search.get("farm") ?? "";
+
   const isValidDate = (value: string) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
     const parsed = new Date(value + "T00:00:00.000Z");
@@ -234,6 +236,21 @@ export async function GET(
     return failed("Your role does not have access to financial exports.", 403);
   }
 
+  let farmAnimalIds: string[] | null = null;
+  if (farmId) {
+    const { data: farm, error: farmError } = await workspace.supabase
+      .from("farms").select("id").eq("id", farmId)
+      .eq("organization_id", workspace.organization.id).maybeSingle();
+    if (farmError) return failed("Could not validate the selected farm.", 500);
+    if (!farm) return failed("The selected farm is not available in this organisation.", 404);
+    if (["health", "growth"].includes(dataset)) {
+      const { data: farmAnimals, error: animalError } = await workspace.supabase
+        .from("animals").select("id").eq("organization_id", workspace.organization.id).eq("farm_id", farmId);
+      if (animalError) return failed("Could not load animals for the selected farm.", 500);
+      farmAnimalIds = (farmAnimals ?? []).map((animal) => animal.id);
+    }
+  }
+
   const rows: CsvRow[] = [];
   let headers: string[] = [];
 
@@ -243,6 +260,7 @@ export async function GET(
       const query = workspace.supabase.from("animals")
         .select("tag_number, name, species, breed, sex, date_of_birth, acquired_at, acquisition_price, status, farm_id, notes")
         .eq("organization_id", workspace.organization.id).order("created_at");
+      if (farmId) query.eq("farm_id", farmId);
       if (fromDate) query.gte("acquired_at", fromDate);
       if (toDate) query.lte("acquired_at", toDate);
       const { data, error } = await query.range(offset, offset + PAGE_SIZE - 1);
@@ -257,6 +275,7 @@ export async function GET(
       const query = workspace.supabase.from("health_records")
         .select("animal_id, record_type, treatment_name, medicine, dosage, administered_at, next_due_at, veterinarian, notes")
         .eq("organization_id", workspace.organization.id).order("administered_at");
+      if (farmId) query.in("animal_id", farmAnimalIds ?? []);
       if (fromDate) query.gte("administered_at", fromDate);
       if (toDate) query.lte("administered_at", toDate + "T23:59:59.999Z");
       const { data, error } = await query.range(offset, offset + PAGE_SIZE - 1);
@@ -271,6 +290,7 @@ export async function GET(
       const query = workspace.supabase.from("breeding_records")
         .select("farm_id, female_animal_id, male_animal_id, breeding_date, expected_check_date, expected_birth_date, checked_at, outcome, notes")
         .eq("organization_id", workspace.organization.id).order("breeding_date");
+      if (farmId) query.eq("farm_id", farmId);
       if (fromDate) query.gte("breeding_date", fromDate);
       if (toDate) query.lte("breeding_date", toDate);
       const { data, error } = await query.range(offset, offset + PAGE_SIZE - 1);
@@ -285,6 +305,7 @@ export async function GET(
       const query = workspace.supabase.from("weight_records")
         .select("animal_id, measured_at, weight_kg, body_condition_score, notes")
         .eq("organization_id", workspace.organization.id).order("measured_at");
+      if (farmId) query.in("animal_id", farmAnimalIds ?? []);
       if (fromDate) query.gte("measured_at", fromDate);
       if (toDate) query.lte("measured_at", toDate);
       const { data, error } = await query.range(offset, offset + PAGE_SIZE - 1);
@@ -299,6 +320,7 @@ export async function GET(
       const query = workspace.supabase.from("poultry_batch_summary")
         .select("batch_code, farm_id, production_type, breed, placed_on, initial_count, live_count, mortality_count, slaughter_count, feed_cost_total, age_days, current_status")
         .eq("organization_id", workspace.organization.id).order("placed_on");
+      if (farmId) query.eq("farm_id", farmId);
       if (fromDate) query.gte("placed_on", fromDate);
       if (toDate) query.lte("placed_on", toDate);
       const { data, error } = await query.range(offset, offset + PAGE_SIZE - 1);
@@ -313,6 +335,7 @@ export async function GET(
       const query = workspace.supabase.from("poultry_batch_event_timeline")
         .select("batch_code, event_type, event_date, day_number, quantity, cost, average_weight_kg, medicine, dosage, notes")
         .eq("organization_id", workspace.organization.id).order("event_date");
+      if (farmId) query.eq("farm_id", farmId);
       if (fromDate) query.gte("event_date", fromDate);
       if (toDate) query.lte("event_date", toDate);
       const { data, error } = await query.range(offset, offset + PAGE_SIZE - 1);
@@ -327,6 +350,7 @@ export async function GET(
       const query = workspace.supabase.from("finance_entries")
         .select("farm_id, entry_type, category, description, amount, currency_code, occurred_on, reference")
         .eq("organization_id", workspace.organization.id).order("occurred_on");
+      if (farmId) query.eq("farm_id", farmId);
       if (fromDate) query.gte("occurred_on", fromDate);
       if (toDate) query.lte("occurred_on", toDate);
       const { data, error } = await query.range(offset, offset + PAGE_SIZE - 1);
