@@ -62,7 +62,7 @@ export default async function TeamPage({
     </div>
 
     {canManage && <section className="module-panel">
-      <div className="panel-title"><div><h2>Add an existing account</h2><p>The person must first create a Bots Agric OS account. Add their Supabase user ID here.</p></div><span className="panel-icon"><UserPlus size={18} /></span></div>
+      <div className="panel-title"><div><h2>Add an existing account</h2><p>The person first creates an account at /signup, then copies their user ID from My account. Add that ID here.</p></div><span className="panel-icon"><UserPlus size={18} /></span></div>
       <form action={addMember} className="team-add-form">
         <label>Supabase user ID *<input name="userId" required placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" /></label>
         <label>Organisation role *<select name="role" defaultValue="worker">{roles.filter((role) => workspace.membership.role === "owner" || role !== "admin").map((role) => <option key={role} value={role}>{roleLabels[role]}</option>)}</select></label>
