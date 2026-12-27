@@ -34,7 +34,7 @@ export default async function BreedingPage({
   }
 
   const [{ data: animals }, { data: records, error: recordsError }] = await Promise.all([
-    workspace.supabase.from("animals").select("id, tag_number, name, species, sex, status").eq("organization_id", workspace.organization.id).eq("status", "active").order("tag_number").limit(1500),
+    workspace.supabase.from("animals").select("id, tag_number, name, species, sex, status").eq("organization_id", workspace.organization.id).order("tag_number").limit(1500),
     workspace.supabase.from("breeding_records").select("id, farm_id, female_animal_id, male_animal_id, breeding_date, expected_check_date, expected_birth_date, checked_at, outcome, notes, created_at").eq("organization_id", workspace.organization.id).order("breeding_date", { ascending: false }).limit(300),
   ]);
 
@@ -64,8 +64,8 @@ export default async function BreedingPage({
       <div className="panel-title"><div><h2>Record breeding event</h2><p>Female and male parents must already exist in this organisation.</p></div><span className="panel-icon"><Plus size={18} /></span></div>
       <form action={recordBreeding} className="breeding-form">
         <label>Farm *<select name="farmId" required defaultValue={workspace.farms[0]?.id ?? ""}>{workspace.farms.map((farm) => <option key={farm.id} value={farm.id}>{farm.name}</option>)}</select></label>
-        <label>Female parent / dam *<select name="femaleAnimalId" required defaultValue=""><option value="" disabled>Select female animal</option>{(animals ?? []).filter((animal) => animal.sex === "female").map((animal) => <option key={animal.id} value={animal.id}>{animal.tag_number} · {animal.species}</option>)}</select></label>
-        <label>Male parent / sire<select name="maleAnimalId" defaultValue=""><option value="">Unknown / not recorded</option>{(animals ?? []).filter((animal) => animal.sex === "male").map((animal) => <option key={animal.id} value={animal.id}>{animal.tag_number} · {animal.species}</option>)}</select></label>
+        <label>Female parent / dam *<select name="femaleAnimalId" required defaultValue=""><option value="" disabled>Select female animal</option>{(animals ?? []).filter((animal) => animal.status === "active" && animal.sex === "female").map((animal) => <option key={animal.id} value={animal.id}>{animal.tag_number} · {animal.species}</option>)}</select></label>
+        <label>Male parent / sire<select name="maleAnimalId" defaultValue=""><option value="">Unknown / not recorded</option>{(animals ?? []).filter((animal) => animal.status === "active" && animal.sex === "male").map((animal) => <option key={animal.id} value={animal.id}>{animal.tag_number} · {animal.species}</option>)}</select></label>
         <label>Breeding date *<input name="breedingDate" type="date" required /></label>
         <label>Expected pregnancy check<input name="expectedCheckDate" type="date" /></label>
         <label>Expected birth / hatch date<input name="expectedBirthDate" type="date" /></label>
