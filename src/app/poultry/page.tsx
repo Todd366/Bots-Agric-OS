@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Bird, CalendarDays, ClipboardPlus, Egg, Scale } from "lucide-react";
+import { ArrowLeft, Bird, CalendarDays, ClipboardPlus, Egg } from "lucide-react";
 import { getWorkspaceContext } from "@/lib/workspace";
 import { recordPoultryEvent, registerPoultryBatch } from "./actions";
 
@@ -41,12 +41,10 @@ export default async function PoultryPage({
   ]);
 
   const farmNames = new Map(workspace.farms.map((farm) => [farm.id, farm.name]));
-  const batchNames = new Map((batches ?? []).map((batch) => [batch.id, batch.batch_code]));
   const activeBatches = (batches ?? []).filter((batch) => batch.current_status === "active");
   const liveBirds = (batches ?? []).reduce((sum, batch) => sum + Number(batch.live_count), 0);
   const mortality = (batches ?? []).reduce((sum, batch) => sum + Number(batch.mortality_count), 0);
   const formatter = new Intl.DateTimeFormat("en-BW", { dateStyle: "medium", timeZone: "Africa/Gaborone" });
-  const money = (value: number | string) => new Intl.NumberFormat("en-BW", { style: "currency", currency: workspace.organization.currency_code }).format(Number(value));
   const canRegister = ["owner", "admin", "farm_manager"].includes(workspace.membership.role);
   const canRecord = ["owner", "admin", "farm_manager", "worker"].includes(workspace.membership.role);
 
