@@ -1295,6 +1295,9 @@ begin
   where e.batch_id = p_batch_id and e.organization_id = p_organization_id;
 
   v_live_count := v_initial_count - v_removed + v_added;
+  if v_live_count <= 0 then
+    raise exception 'This poultry batch has no remaining live birds' using errcode = '22023';
+  end if;
   if p_event_type in ('mortality','slaughter','transfer_out') and p_quantity > v_live_count then
     raise exception 'Event quantity exceeds the current live bird count' using errcode = '22023';
   end if;
