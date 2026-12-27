@@ -39,7 +39,7 @@ The development branch contains first working slices of:
 - Individual weight capture, body-condition scores and per-animal trend visualisations.
 - Poultry batch tracking from placement day 1 through mortality, vaccination, feed, weight sampling, transfers and slaughter. Live counts are derived from events.
 - Append-only finance entry and database-calculated monthly/annual summaries. Finance reads and exports are restricted by role.
-- Tenant-scoped CSV export endpoints and an owner/admin audit history viewer.
+- Tenant-scoped CSV, native XLSX and paginated PDF export endpoints, plus an owner/admin audit history viewer.
 - PostgreSQL integration tests for RLS boundaries, role restrictions, profile visibility, immutable ledgers, lifecycle integrity and derived poultry/finance/health summaries.
 
 These are repository-level implementation slices, not proof of a live client deployment. A dedicated Supabase project has not yet been provisioned for this application, migrations have not been applied to a production database, and no Vercel production deployment has been verified.
@@ -96,5 +96,5 @@ Managed database backups, point-in-time recovery, file-object backup, restore dr
 - Animal headcounts derive from animal status and controlled lifecycle events.
 - Poultry live counts derive from placement, mortality, transfer and slaughter events.
 - Health due status and finance period totals are calculated in PostgreSQL, not inferred from the latest screen rows.
-- CSV files open in Excel and spreadsheet applications. Native XLSX workbooks and formatted PDF reports are not implemented yet.
+- CSV, native XLSX workbooks and paginated landscape PDF reports are available. XLSX/CSV preserve complete field values; PDF cell text is shortened to fit the page. Client-specific templates, multi-sheet statements and chart packs remain future work.
 - Do not enter real farm records until a dedicated Supabase project is configured, all migrations are applied, and live security and operational acceptance tests are completed.
