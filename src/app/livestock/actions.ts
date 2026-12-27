@@ -58,8 +58,8 @@ export async function registerAnimal(formData: FormData) {
     p_date_of_birth: parsed.data.dateOfBirth ?? null,
     p_acquired_at: parsed.data.acquiredAt ?? null,
     p_acquisition_price: parsed.data.acquisitionPrice ?? null,
-    p_mother_id: null,
-    p_father_id: null,
+    p_mother_id: parsed.data.motherId ?? null,
+    p_father_id: parsed.data.fatherId ?? null,
     p_notes: parsed.data.notes ?? null,
   });
 
