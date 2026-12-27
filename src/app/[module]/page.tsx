@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Construction } from "lucide-react";
+import { getWorkspaceContext } from "@/lib/workspace";
 
 const pages: Record<string, { title: string; description: string; capabilities: string[] }> = {
   livestock: { title: "Livestock register", description: "Maintain a traceable record for every animal across farms and production groups.", capabilities: ["Unique animal identity and profile", "Breed, sex, birth and acquisition details", "Photos and supporting documents", "Lifecycle events: birth, purchase, transfer, sale, death and slaughter", "Full individual history and current headcount"] },
@@ -15,6 +16,7 @@ const pages: Record<string, { title: string; description: string; capabilities: 
 
 export default async function ModulePage({ params }: { params: Promise<{ module: string }> }) {
   const { module } = await params;
+  await getWorkspaceContext();
   const page = pages[module];
   if (!page) notFound();
 
