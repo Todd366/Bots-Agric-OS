@@ -49,9 +49,9 @@ These are repository-level implementation slices, not proof of a live client dep
 
 1. Install Node.js 22 or later.
 2. Copy `.env.example` to `.env.local`.
-3. Create a dedicated Supabase project and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+3. Create a dedicated Supabase project and set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `NEXT_PUBLIC_SITE_URL`.
 4. Review and apply every SQL migration in `supabase/migrations/` in filename order.
-5. Configure Supabase Auth email confirmation and the production site/redirect URLs. For invitations, set `SUPABASE_SECRET_KEY` as a server-only environment variable and configure custom SMTP; never expose the secret with a `NEXT_PUBLIC_` prefix.
+5. Configure Supabase Auth email confirmation and allow-list `NEXT_PUBLIC_SITE_URL/auth/callback` for email confirmation and invitation redirects. For invitations, set `SUPABASE_SECRET_KEY` as a server-only environment variable and configure custom SMTP; never expose the secret with a `NEXT_PUBLIC_` prefix.
 6. Run:
 
 ```bash
