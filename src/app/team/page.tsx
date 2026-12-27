@@ -10,6 +10,7 @@ const errors: Record<string, string> = {
   manage: "The membership could not be changed. Owner accounts are protected and admins cannot manage other admins.",
   "invalid-invite": "Enter a valid email address, optional display name and role.",
   "invites-not-configured": "Email invitations need the server-only SUPABASE_SECRET_KEY environment variable.",
+  "callback-not-configured": "Set NEXT_PUBLIC_SITE_URL to the HTTPS address of this application and allow-list its /auth/callback URL in Supabase Auth settings.",
   invite: "The invitation could not be sent. Check the email address and SMTP configuration. Existing accounts can be added by user ID.",
 };
 const roles = ["admin", "farm_manager", "veterinarian", "worker", "finance", "viewer"] as const;
