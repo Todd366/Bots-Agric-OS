@@ -4,7 +4,7 @@ import { signOut } from "./login/actions";
 import { switchWorkspace } from "./workspace/actions";
 import {
   Activity, ArrowRight, ArrowUpRight, Beef, CalendarDays,
-  ClipboardList, Coins, Egg, HeartPulse, Leaf, Scale, ShieldCheck, Sprout,
+  ClipboardList, Coins, Egg, FileClock, HeartPulse, Leaf, Scale, ShieldCheck, Sprout,
   Users, Wheat,
 } from "lucide-react";
 
@@ -57,6 +57,7 @@ export default async function HomePage() {
           {modules.map((m) => <Link className="nav-item" href={m.href} key={m.href}><m.icon size={17} /> {m.name}</Link>)}
           <div className="nav-divider" />
           <Link className="nav-item" href="/team"><Users size={17} /> Team & access</Link>
+          {workspace && ["owner", "admin"].includes(workspace.membership.role) && <Link className="nav-item" href="/audit"><FileClock size={17} /> Audit history</Link>}
           <Link className="nav-item" href="/settings"><ShieldCheck size={17} /> Settings</Link>
         </nav>
         <div className="sidebar-bottom">
