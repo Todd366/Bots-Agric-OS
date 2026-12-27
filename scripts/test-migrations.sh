@@ -35,12 +35,38 @@ test "$MEMBERSHIP_COUNT" = "1"
 
 run_as_user "$OWNER_ID" "select public.register_animal('$ORG_ID', '$FARM_ID', 'CATTLE-0001', 'Test Cow', 'Cattle', 'Tswana', 'female', '2024-01-10', '2024-02-01', 3500.00, null, null, 'Integration test animal')"
 
+ANIMAL_ID="$(run_as_user "$OWNER_ID" "select id::text from public.animals where organization_id = '$ORG_ID' and tag_number = 'CATTLE-0001'")"
 ANIMAL_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from public.animals where organization_id = '$ORG_ID'")"
+test "$ANIMAL_COUNT" = "1"
+
+run_as_user "$OWNER_ID" "select public.record_animal_event('$ORG_ID', '$ANIMAL_ID', 'death', now(), '{}'::jsonb, 'Test death event', null)"
+ANIMAL_STATUS="$(run_as_user "$OWNER_ID" "select status from public.animals where id = '$ANIMAL_ID'")"
 EVENT_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from public.animal_events where organization_id = '$ORG_ID'")"
 AUDIT_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from public.audit_logs where organization_id = '$ORG_ID'")"
-test "$ANIMAL_COUNT" = "1"
-test "$EVENT_COUNT" = "1"
-test "$AUDIT_COUNT" -ge "4"
+test "$ANIMAL_STATUS" = "deceased"
+test "$EVENT_COUNT" = "2"
+test "$AUDIT_COUNT" -ge "6"
+
+if run_as_user "$OWNER_ID" "update public.animals set status = 'active' where id = '$ANIMAL_ID'"; then
+  echo "Direct animal status change unexpectedly succeeded"
+  exit 1
+fi
+
+run_as_user "$OWNER_ID" "update public.animal_events set notes = 'tampered' where animal_id = '$ANIMAL_ID' and event_type = 'purchase'"
+INITIAL_EVENT_NOTE="$(run_as_user "$OWNER_ID" "select notes from public.animal_events where animal_id = '$ANIMAL_ID' and event_type = 'purchase'")"
+test "$INITIAL_EVENT_NOTE" = "Initial registration"
+
+run_as_user "$OWNER_ID" "insert into storage.objects(id, bucket_id, name) values (1, 'animal-media', '$ORG_ID/$ANIMAL_ID/CATTLE-0001.jpg')"
+run_as_user "$OWNER_ID" "insert into public.animal_media(organization_id, animal_id, storage_path, content_type, byte_size, uploaded_by) values ('$ORG_ID', '$ANIMAL_ID', '$ORG_ID/$ANIMAL_ID/CATTLE-0001.jpg', 'image/jpeg', 4096, '$OWNER_ID')"
+MEDIA_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from public.animal_media where organization_id = '$ORG_ID'")"
+OTHER_MEDIA_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from public.animal_media")"
+test "$MEDIA_COUNT" = "1"
+test "$OTHER_MEDIA_COUNT" = "0"
+
+run_as_user "$OWNER_ID" "insert into public.finance_entries(organization_id, farm_id, entry_type, category, description, amount, occurred_on, recorded_by) values ('$ORG_ID', '$FARM_ID', 'expense', 'feed', 'Integration feed purchase', 125.50, current_date, '$OWNER_ID')"
+run_as_user "$OWNER_ID" "update public.finance_entries set amount = 1 where organization_id = '$ORG_ID' and description = 'Integration feed purchase'"
+FINANCE_AMOUNT="$(run_as_user "$OWNER_ID" "select amount::text from public.finance_entries where organization_id = '$ORG_ID' and description = 'Integration feed purchase'")"
+test "$FINANCE_AMOUNT" = "125.50"
 
 OTHER_ORG_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from public.organizations")"
 OTHER_ANIMAL_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from public.animals")"
