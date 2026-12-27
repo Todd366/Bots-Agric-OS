@@ -24,6 +24,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <input id="password" name="password" type="password" autoComplete="current-password" required minLength={8} maxLength={128} />
           <button type="submit">Sign in to workspace</button>
         </form>
+        <p className="auth-back">Need an account? <Link href="/signup">Create one</Link></p>
         <div className="auth-security"><ShieldCheck size={17} /><span>Access is controlled by your organisation&apos;s membership and assigned role.</span></div>
         <Link href="/" className="auth-back">Return to overview</Link>
       </section>
