@@ -2,17 +2,17 @@
 
 **Status:** describes the current database policy baseline in the development branch. Confirm against the live project after migrations are applied.
 
-Membership roles apply at the **organisation level**. A user assigned to an organisation currently has the same role across every active farm in that organisation. Per-farm user assignments and farm-specific visibility boundaries are not implemented yet.
+Organisation roles remain the authority for capabilities. The new `farm_memberships` assignment layer adds database-enforced farm scope for ordinary members. Owners and admins remain organisation-wide. For backwards compatibility, a member with no active farm assignments retains organisation-wide visibility; once at least one active assignment exists, that member is restricted to the assigned farms. The assignment schema and RLS migration are implemented; the staff assignment interface is still pending.
 
 | Role | Operational access | Finance | People and administration |
 |---|---|---|---|
 | Owner | Full organisation operations, farms, livestock, health, breeding, growth and poultry | Read and write | Invite/manage members, assign administrators, view audit history |
 | Admin | Full organisation operations, farms, livestock, health, breeding, growth and poultry | Read and write | Invite/manage lower roles; cannot manage owners or other administrators; view audit history |
-| Farm manager | Manage farm locations and operational records across the organisation | Read and write | Cannot manage memberships or view the owner/admin audit screen |
-| Veterinarian | Read organisation records; create health/treatment/vaccination records; upload relevant animal media | No finance-ledger access | No membership administration |
-| Worker | Read organisation records; register/manage animals, record lifecycle events, breeding and weights, record poultry events; upload relevant animal media | No finance-ledger access | No membership administration |
-| Finance | Read general organisation records and financial records; create finance entries | Read and write, including finance exports | No membership administration |
-| Viewer | Read organisation records permitted by RLS | No finance-ledger access | No membership administration |
+| Farm manager | Read and manage assigned farms and their operational records; create new farms is owner/admin-only | Read and write on assigned farms | Cannot manage memberships or view the owner/admin audit screen |
+| Veterinarian | Read assigned-farm records; create health/treatment/vaccination records; upload relevant animal media | No finance-ledger access | No membership administration |
+| Worker | Read assigned-farm records; register/manage animals, record lifecycle events, breeding and weights, record poultry events; upload relevant animal media | No finance-ledger access | No membership administration |
+| Finance | Read assigned-farm records and financial records; create finance entries | Read and write, including finance exports, on assigned farms | No membership administration |
+| Viewer | Read assigned-farm records permitted by RLS | No finance-ledger access | No membership administration |
 
 ## Enforcement notes
 
@@ -23,9 +23,12 @@ Membership roles apply at the **organisation level**. A user assigned to an orga
 - Audit history is readable only by owners and administrators.
 - Finance ledger records and finance summaries are restricted to owner, admin, farm manager and finance roles.
 - Health record writes are restricted to owner, admin, farm manager and veterinarian roles.
-- Farm metadata writes are restricted to owner, admin and farm manager roles.
+- Farm metadata reads use farm scope. Owners/admins can create farms; owner/admin/farm managers can update farms they can access.
+- `farm_memberships` assignments are managed by owners/admins. Ordinary members can read their own assignments.
+- Animal events, health, growth and media inherit scope from the linked animal; poultry events inherit scope from the linked batch.
+- The poultry event RPC checks the same farm assignment before recording an event.
 - Animal, breeding, growth and poultry operational writes are restricted by their corresponding database policies.
-- Private storage access is organisation-scoped. More granular per-farm file permissions are not implemented yet.
+- Private storage object paths and policies are still organisation-scoped. Farm-level restriction of raw Storage object access is not implemented yet; do not treat the metadata RLS change as complete file isolation.
 
 ## Client decisions required before production
 
