@@ -26,7 +26,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
     <p className="auth-intro">Create the organisation and its first farm. The signed-in account becomes the initial owner.</p>
     {error && <div className="auth-error" role="alert">{errors[error] ?? "Setup could not be completed."}</div>}
     <form action={createWorkspace} className="auth-form">
-      <label htmlFor="organizationName">Organisation or farmers' group name</label><input id="organizationName" name="organizationName" required minLength={2} maxLength={160} placeholder="e.g. Kgatleng Farmers Group" />
+      <label htmlFor="organizationName">Organisation or farmers&apos; group name</label><input id="organizationName" name="organizationName" required minLength={2} maxLength={160} placeholder="e.g. Kgatleng Farmers Group" />
       <label htmlFor="farmName">First farm name</label><input id="farmName" name="farmName" required minLength={2} maxLength={120} placeholder="e.g. Mmopane Farm" />
       <div className="form-row"><div><label htmlFor="district">District</label><input id="district" name="district" maxLength={100} placeholder="District" /></div><div><label htmlFor="village">Village / locality</label><input id="village" name="village" maxLength={100} placeholder="Village" /></div></div>
       <button type="submit">Create organisation and farm</button>

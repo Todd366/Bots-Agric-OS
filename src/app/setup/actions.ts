@@ -26,27 +26,13 @@ export async function createWorkspace(formData: FormData) {
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) redirect("/login");
 
-  const { data: organization, error: organizationError } = await supabase
-    .from("organizations")
-    .insert({ name: parsed.data.organizationName, created_by: user.id })
-    .select("id")
-    .single();
-  if (organizationError || !organization) redirect("/setup?error=organization");
-
-  const { error: membershipError } = await supabase
-    .from("memberships")
-    .insert({ organization_id: organization.id, user_id: user.id, role: "owner", is_active: true });
-  if (membershipError) redirect("/setup?error=membership");
-
-  const { error: farmError } = await supabase
-    .from("farms")
-    .insert({
-      organization_id: organization.id,
-      name: parsed.data.farmName,
-      district: parsed.data.district ?? null,
-      village: parsed.data.village ?? null,
-    });
-  if (farmError) redirect("/setup?error=farm");
+  const { error } = await supabase.rpc("create_workspace", {
+    p_organization_name: parsed.data.organizationName,
+    p_farm_name: parsed.data.farmName,
+    p_district: parsed.data.district ?? null,
+    p_village: parsed.data.village ?? null,
+  });
+  if (error) redirect("/setup?error=workspace");
 
   redirect("/?setup=complete");
 }
