@@ -70,7 +70,6 @@ OTHER_ANIMAL_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from public.anima
 test "$OTHER_ORG_COUNT" = "0"
 test "$OTHER_ANIMAL_COUNT" = "0"
 
-run_as_user "$OWNER_ID" "insert into storage.objects(id, bucket_id, name) values (1, 'animal-media', '$ORG_ID/animals/CATTLE-0001.jpg')"
 OWNER_FILE_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from storage.objects")"
 OTHER_FILE_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from storage.objects")"
 test "$OWNER_FILE_COUNT" = "1"
