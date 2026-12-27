@@ -28,6 +28,8 @@ WORKSPACE_RESULT="$(run_as_user "$OWNER_ID" "select organization_id::text || '|'
 IFS='|' read -r ORG_ID FARM_ID <<< "$WORKSPACE_RESULT"
 test -n "$ORG_ID"
 test -n "$FARM_ID"
+SECOND_FARM_ID="$(run_as_user "$OWNER_ID" "insert into public.farms(organization_id, name) values ('$ORG_ID', 'Second Integration Farm') returning id")"
+test -n "$SECOND_FARM_ID"
 
 MEMBERSHIP_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from public.memberships where organization_id = '$ORG_ID'")"
 test "$MEMBERSHIP_COUNT" = "1"
@@ -119,12 +121,21 @@ if run_as_user "$OWNER_ID" "select public.record_poultry_batch_event('$ORG_ID', 
   exit 1
 fi
 
+run_as_user "$OWNER_ID" "select public.record_animal_event('$ORG_ID', '$ANIMAL_ID', 'transfer_out', now(), '{}'::jsonb, 'Test transfer out', null)"
+if run_as_user "$OWNER_ID" "update public.animals set farm_id = '$SECOND_FARM_ID' where id = '$ANIMAL_ID'"; then
+  echo "Direct animal farm transfer unexpectedly succeeded"
+  exit 1
+fi
+run_as_user "$OWNER_ID" "select public.record_animal_event('$ORG_ID', '$ANIMAL_ID', 'transfer_in', now(), '{}'::jsonb, 'Test transfer in', '$SECOND_FARM_ID')"
+ANIMAL_FARM_ID="$(run_as_user "$OWNER_ID" "select farm_id::text from public.animals where id = '$ANIMAL_ID'")"
+test "$ANIMAL_FARM_ID" = "$SECOND_FARM_ID"
+
 run_as_user "$OWNER_ID" "select public.record_animal_event('$ORG_ID', '$ANIMAL_ID', 'death', now(), '{}'::jsonb, 'Test death event', null)"
 ANIMAL_STATUS="$(run_as_user "$OWNER_ID" "select status from public.animals where id = '$ANIMAL_ID'")"
 EVENT_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from public.animal_events where organization_id = '$ORG_ID'")"
 AUDIT_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from public.audit_logs where organization_id = '$ORG_ID'")"
 test "$ANIMAL_STATUS" = "deceased"
-test "$EVENT_COUNT" = "3"
+test "$EVENT_COUNT" = "5"
 test "$AUDIT_COUNT" -ge "6"
 
 if run_as_user "$OWNER_ID" "update public.animals set status = 'active' where id = '$ANIMAL_ID'"; then
