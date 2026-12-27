@@ -490,9 +490,11 @@ language plpgsql
 set search_path = ''
 as $$
 begin
-  if new.status is distinct from old.status
-    and current_setting('app.allow_animal_status_transition', true) is distinct from 'on' then
-    raise exception 'Use record_animal_event to change an animal status' using errcode = '42501';
+  if (
+    new.status is distinct from old.status
+    or new.farm_id is distinct from old.farm_id
+  ) and current_setting('app.allow_animal_status_transition', true) is distinct from 'on' then
+    raise exception 'Use record_animal_event for animal status and farm transfers' using errcode = '42501';
   end if;
   return new;
 end;
@@ -501,7 +503,7 @@ revoke all on function private.guard_animal_status_change() from public, anon, a
 
 drop trigger if exists animals_status_requires_event on public.animals;
 create trigger animals_status_requires_event
-before update of status on public.animals
+before update of status, farm_id on public.animals
 for each row execute function private.guard_animal_status_change();
 
 create or replace function public.record_animal_event(
@@ -1463,3 +1465,17 @@ grant select on table public.audit_logs, public.profiles to authenticated;
 grant select, insert, delete on table public.animal_media to authenticated;
 grant select, insert on table public.poultry_batches to authenticated;
 grant select on table public.poultry_batch_events to authenticated;
+
+
+-- Immutable identifiers and tenant ownership columns cannot be changed through
+-- ordinary UPDATE statements. Only documented profile and lifecycle fields are writable.
+revoke update on table public.organizations, public.memberships, public.farms,
+  public.animals, public.breeding_records from authenticated;
+grant update (name, legal_name, country_code, currency_code, updated_at)
+  on public.organizations to authenticated;
+grant update (role, is_active) on public.memberships to authenticated;
+grant update (name, district, village, location_notes, is_active, updated_at)
+  on public.farms to authenticated;
+grant update (name, breed, sex, date_of_birth, notes, status, farm_id, updated_at)
+  on public.animals to authenticated;
+grant update (outcome, checked_at, notes) on public.breeding_records to authenticated;
