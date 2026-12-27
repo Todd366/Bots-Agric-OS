@@ -34,3 +34,24 @@ Membership roles apply at the **organisation level**. A user assigned to an orga
 3. Confirm whether a central administrator may manage all client organisations, or only a single organisation.
 4. Confirm whether viewer access should include financial summaries or only non-financial operational records.
 5. Approve any role changes before altering the database policies.
+
+## Storage access classes — migration 004
+
+The following rules are implemented by `202612270004_access_class_and_owner_invariants.sql` and must be verified by the database integration suite:
+
+| Bucket | Read | Create | Update | Delete |
+|---|---|---|---|---|
+| `animal-media` | Active organisation members | Owner, admin, farm manager, veterinarian, worker | Same as create | Owner, admin, farm manager |
+| `farm-documents` | Active organisation members | Owner, admin, farm manager, veterinarian, worker, finance | Same as create | Owner, admin, farm manager |
+| `financial-evidence` | Owner, admin, farm manager, finance | Same as read | No authenticated update policy | No authenticated delete policy |
+
+Financial evidence is append-only for authenticated users. Corrections should be represented by a new object and a new reference, not silent replacement. This bucket policy does not yet bind each object to a specific finance-entry row; that is a separate integrity improvement.
+
+## Owner continuity invariant — migration 004
+
+- Every organisation must retain at least one active owner.
+- Only an active owner may remove, deactivate or demote an owner membership.
+- Membership identity (`organization_id`, `user_id`) cannot be reassigned through UPDATE.
+- The database trigger locks the organisation row before checking the remaining active-owner count to serialize concurrent removals.
+- The Team interface is not the security boundary; direct authenticated table mutations are tested as well.
+
