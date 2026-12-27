@@ -26,7 +26,8 @@
 | Lifecycle integrity | Implemented in migrations | Sale, death, slaughter and transfer events update current status through a controlled database function; direct status edits are blocked. |
 | Health register | First working slice | Vaccination, treatment, check-up, illness and injury entries; follow-up dates; individual animal health history. |
 | Breeding | First working slice | Validated parent pairing, expected check/birth dates, outcome updates and offspring parentage through the animal register. Integration tests cover valid outcomes and tenant isolation. 
-| Growth | First working slice | Individual weight entry, body-condition scores, measurement history, per-animal trend lines and tenant-isolation integration test. |\n| Finance, reports, team administration | Not yet implemented as complete workflows | Initial schema and access policies exist; user-facing workflows and acceptance tests remain. |
+| Growth | First working slice | Individual weight entry, body-condition scores, measurement history, per-animal trend lines and tenant-isolation integration test. 
+| Finance, reports, team administration | Not yet implemented as complete workflows | Initial schema and access policies exist; user-facing workflows and acceptance tests remain. |
 | Production hosting | Not configured | Dedicated Supabase project and Vercel deployment have not been provisioned. |
 | Backups and recovery | Not verified | No backup/restore drill has been demonstrated. |
 
