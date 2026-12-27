@@ -1062,3 +1062,306 @@ end;
 $$;
 revoke all on function public.manage_organization_member(uuid, uuid, public.member_role, boolean) from public, anon;
 grant execute on function public.manage_organization_member(uuid, uuid, public.member_role, boolean) to authenticated;
+
+
+-- Poultry is managed as a batch from placement (day 1) through slaughter.
+create table if not exists public.poultry_batches (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  farm_id uuid not null,
+  batch_code text not null,
+  production_type text not null check (production_type in ('broiler','layer','breeder','other')),
+  breed text,
+  placed_on date not null,
+  initial_count integer not null check (initial_count > 0),
+  source text,
+  cost_per_bird numeric(12,2) check (cost_per_bird is null or cost_per_bird >= 0),
+  status text not null default 'active' check (status in ('active','cancelled')),
+  notes text,
+  created_by uuid references auth.users(id),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (organization_id, batch_code),
+  unique (id, organization_id),
+  foreign key (farm_id, organization_id) references public.farms(id, organization_id)
+);
+create index if not exists poultry_batches_org_placed_idx
+on public.poultry_batches(organization_id, placed_on desc);
+
+create table if not exists public.poultry_batch_events (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  batch_id uuid not null,
+  event_type text not null check (event_type in (
+    'mortality','vaccination','treatment','feed','weight_sample',
+    'transfer_out','transfer_in','slaughter','note'
+  )),
+  event_date date not null,
+  quantity integer not null default 0 check (quantity >= 0),
+  cost numeric(14,2) check (cost is null or cost >= 0),
+  average_weight_kg numeric(10,2) check (average_weight_kg is null or average_weight_kg > 0),
+  medicine text,
+  dosage text,
+  details jsonb not null default '{}'::jsonb,
+  notes text,
+  recorded_by uuid references auth.users(id),
+  created_at timestamptz not null default now(),
+  foreign key (batch_id, organization_id) references public.poultry_batches(id, organization_id),
+  check (event_type not in ('mortality','slaughter','transfer_out','transfer_in') or quantity > 0),
+  check (event_type <> 'weight_sample' or average_weight_kg is not null)
+);
+create index if not exists poultry_batch_events_batch_date_idx
+on public.poultry_batch_events(organization_id, batch_id, event_date desc);
+
+alter table public.poultry_batches enable row level security;
+alter table public.poultry_batch_events enable row level security;
+
+create policy "organisation members read poultry batches" on public.poultry_batches
+for select to authenticated using (private.has_org_access(organization_id));
+create policy "farm managers create poultry batches" on public.poultry_batches
+for insert to authenticated with check (
+  created_by = (select auth.uid())
+  and private.has_org_access(organization_id, array['owner','admin','farm_manager']::public.member_role[])
+);
+create policy "farm managers update poultry batches" on public.poultry_batches
+for update to authenticated
+using (private.has_org_access(organization_id, array['owner','admin','farm_manager']::public.member_role[]))
+with check (private.has_org_access(organization_id, array['owner','admin','farm_manager']::public.member_role[]));
+
+create policy "organisation members read poultry events" on public.poultry_batch_events
+for select to authenticated using (private.has_org_access(organization_id));
+create policy "operational roles record poultry events" on public.poultry_batch_events
+for insert to authenticated with check (
+  recorded_by = (select auth.uid())
+  and private.has_org_access(organization_id, array['owner','admin','farm_manager','worker']::public.member_role[])
+);
+
+grant select, insert, update on public.poultry_batches to authenticated;
+grant select, insert on public.poultry_batch_events to authenticated;
+
+drop trigger if exists poultry_batches_updated_at on public.poultry_batches;
+create trigger poultry_batches_updated_at before update on public.poultry_batches
+for each row execute function public.set_updated_at();
+
+drop trigger if exists audit_poultry_batches on public.poultry_batches;
+create trigger audit_poultry_batches after insert or update on public.poultry_batches
+for each row execute function private.write_audit_log();
+drop trigger if exists audit_poultry_batch_events on public.poultry_batch_events;
+create trigger audit_poultry_batch_events after insert on public.poultry_batch_events
+for each row execute function private.write_audit_log();
+
+create or replace function public.register_poultry_batch(
+  p_organization_id uuid,
+  p_farm_id uuid,
+  p_batch_code text,
+  p_production_type text,
+  p_breed text,
+  p_placed_on date,
+  p_initial_count integer,
+  p_source text default null,
+  p_cost_per_bird numeric default null,
+  p_notes text default null
+)
+returns uuid
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_batch_id uuid;
+begin
+  if (select auth.uid()) is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if not private.has_org_access(
+    p_organization_id,
+    array['owner','admin','farm_manager']::public.member_role[]
+  ) then
+    raise exception 'Only farm managers can register poultry batches' using errcode = '42501';
+  end if;
+  if length(trim(coalesce(p_batch_code, ''))) not between 1 and 80 then
+    raise exception 'Batch code must contain 1 to 80 characters' using errcode = '22023';
+  end if;
+  if p_production_type not in ('broiler','layer','breeder','other') then
+    raise exception 'Choose a valid poultry production type' using errcode = '22023';
+  end if;
+  if p_placed_on is null or p_initial_count is null or p_initial_count <= 0 then
+    raise exception 'Placement date and a positive initial bird count are required' using errcode = '22023';
+  end if;
+  if p_cost_per_bird is not null and p_cost_per_bird < 0 then
+    raise exception 'Cost per bird cannot be negative' using errcode = '22023';
+  end if;
+  if not exists (
+    select 1 from public.farms f
+    where f.id = p_farm_id and f.organization_id = p_organization_id and f.is_active
+  ) then
+    raise exception 'Select an active farm in this organisation' using errcode = '22023';
+  end if;
+
+  insert into public.poultry_batches(
+    organization_id, farm_id, batch_code, production_type, breed,
+    placed_on, initial_count, source, cost_per_bird, notes, created_by
+  ) values (
+    p_organization_id, p_farm_id, trim(p_batch_code), p_production_type,
+    nullif(trim(p_breed), ''), p_placed_on, p_initial_count,
+    nullif(trim(p_source), ''), p_cost_per_bird, nullif(trim(p_notes), ''),
+    (select auth.uid())
+  )
+  returning id into v_batch_id;
+
+  return v_batch_id;
+end;
+$$;
+revoke all on function public.register_poultry_batch(uuid, uuid, text, text, text, date, integer, text, numeric, text) from public, anon;
+grant execute on function public.register_poultry_batch(uuid, uuid, text, text, text, date, integer, text, numeric, text) to authenticated;
+
+create or replace function public.record_poultry_batch_event(
+  p_organization_id uuid,
+  p_batch_id uuid,
+  p_event_type text,
+  p_event_date date,
+  p_quantity integer default 0,
+  p_cost numeric default null,
+  p_average_weight_kg numeric default null,
+  p_medicine text default null,
+  p_dosage text default null,
+  p_notes text default null
+)
+returns uuid
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_initial_count integer;
+  v_status text;
+  v_removed integer;
+  v_added integer;
+  v_live_count integer;
+  v_event_id uuid;
+begin
+  if (select auth.uid()) is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if not private.has_org_access(
+    p_organization_id,
+    array['owner','admin','farm_manager','worker']::public.member_role[]
+  ) then
+    raise exception 'You do not have permission to record poultry events' using errcode = '42501';
+  end if;
+  if p_event_type not in ('mortality','vaccination','treatment','feed','weight_sample','transfer_out','transfer_in','slaughter','note') then
+    raise exception 'Invalid poultry event type' using errcode = '22023';
+  end if;
+  if p_event_date is null or p_quantity is null or p_quantity < 0 then
+    raise exception 'Enter a valid event date and quantity' using errcode = '22023';
+  end if;
+  if p_cost is not null and p_cost < 0 then
+    raise exception 'Event cost cannot be negative' using errcode = '22023';
+  end if;
+  if p_average_weight_kg is not null and p_average_weight_kg <= 0 then
+    raise exception 'Average weight must be positive' using errcode = '22023';
+  end if;
+  if p_event_type in ('mortality','slaughter','transfer_out','transfer_in') and p_quantity <= 0 then
+    raise exception 'This event requires a positive bird quantity' using errcode = '22023';
+  end if;
+  if p_event_type = 'weight_sample' and p_average_weight_kg is null then
+    raise exception 'A weight sample requires an average weight' using errcode = '22023';
+  end if;
+
+  select b.initial_count, b.status into v_initial_count, v_status
+  from public.poultry_batches b
+  where b.id = p_batch_id and b.organization_id = p_organization_id
+  for update;
+  if not found then
+    raise exception 'Poultry batch not found in this organisation' using errcode = 'P0002';
+  end if;
+  if v_status <> 'active' then
+    raise exception 'This poultry batch is not active' using errcode = '22023';
+  end if;
+
+  select
+    coalesce(sum(e.quantity) filter (where e.event_type in ('mortality','slaughter','transfer_out')), 0),
+    coalesce(sum(e.quantity) filter (where e.event_type = 'transfer_in'), 0)
+  into v_removed, v_added
+  from public.poultry_batch_events e
+  where e.batch_id = p_batch_id and e.organization_id = p_organization_id;
+
+  v_live_count := v_initial_count - v_removed + v_added;
+  if p_event_type in ('mortality','slaughter','transfer_out') and p_quantity > v_live_count then
+    raise exception 'Event quantity exceeds the current live bird count' using errcode = '22023';
+  end if;
+
+  insert into public.poultry_batch_events(
+    organization_id, batch_id, event_type, event_date, quantity, cost,
+    average_weight_kg, medicine, dosage, notes, recorded_by
+  ) values (
+    p_organization_id, p_batch_id, p_event_type, p_event_date, p_quantity, p_cost,
+    p_average_weight_kg, nullif(trim(p_medicine), ''), nullif(trim(p_dosage), ''),
+    nullif(trim(p_notes), ''), (select auth.uid())
+  )
+  returning id into v_event_id;
+
+  return v_event_id;
+end;
+$$;
+revoke all on function public.record_poultry_batch_event(uuid, uuid, text, date, integer, numeric, numeric, text, text, text) from public, anon;
+grant execute on function public.record_poultry_batch_event(uuid, uuid, text, date, integer, numeric, numeric, text, text, text) to authenticated;
+
+create or replace view public.poultry_batch_summary
+with (security_invoker = true)
+as
+select
+  b.id,
+  b.organization_id,
+  b.farm_id,
+  b.batch_code,
+  b.production_type,
+  b.breed,
+  b.placed_on,
+  b.initial_count,
+  b.source,
+  b.cost_per_bird,
+  case when b.status = 'cancelled' then 'cancelled'
+       when b.initial_count
+         - coalesce(sum(e.quantity) filter (where e.event_type in ('mortality','slaughter','transfer_out')), 0)
+         + coalesce(sum(e.quantity) filter (where e.event_type = 'transfer_in'), 0) <= 0 then 'completed'
+       else 'active' end as current_status,
+  greatest(
+    b.initial_count
+      - coalesce(sum(e.quantity) filter (where e.event_type in ('mortality','slaughter','transfer_out')), 0)
+      + coalesce(sum(e.quantity) filter (where e.event_type = 'transfer_in'), 0),
+    0
+  )::integer as live_count,
+  coalesce(sum(e.quantity) filter (where e.event_type = 'mortality'), 0)::integer as mortality_count,
+  coalesce(sum(e.quantity) filter (where e.event_type = 'slaughter'), 0)::integer as slaughter_count,
+  coalesce(sum(e.cost) filter (where e.event_type = 'feed'), 0)::numeric(14,2) as feed_cost_total,
+  (current_date - b.placed_on + 1)::integer as age_days
+from public.poultry_batches b
+left join public.poultry_batch_events e
+  on e.batch_id = b.id and e.organization_id = b.organization_id
+group by b.id;
+
+create or replace view public.poultry_batch_event_timeline
+with (security_invoker = true)
+as
+select
+  e.id,
+  e.organization_id,
+  e.batch_id,
+  b.batch_code,
+  e.event_type,
+  e.event_date,
+  (e.event_date - b.placed_on + 1)::integer as day_number,
+  e.quantity,
+  e.cost,
+  e.average_weight_kg,
+  e.medicine,
+  e.dosage,
+  e.notes,
+  e.recorded_by,
+  e.created_at
+from public.poultry_batch_events e
+join public.poultry_batches b
+  on b.id = e.batch_id and b.organization_id = e.organization_id;
+
+grant select on public.poultry_batch_summary, public.poultry_batch_event_timeline to authenticated;
