@@ -36,6 +36,12 @@ ANIMAL_ID="$(run_as_user "$OWNER_ID" "select id::text from public.animals where 
 ANIMAL_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from public.animals where organization_id = '$ORG_ID'")"
 test "$ANIMAL_COUNT" = "1"
 
+run_as_user "$OWNER_ID" "insert into public.health_records(organization_id, animal_id, record_type, treatment_name, medicine, dosage, administered_at, next_due_at, administered_by) values ('$ORG_ID', '$ANIMAL_ID', 'vaccination', 'Annual booster', 'Vaccine A', '2 ml', now(), now() + interval '1 year', '$OWNER_ID')"
+HEALTH_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from public.health_records where organization_id = '$ORG_ID'")"
+OTHER_HEALTH_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from public.health_records")"
+test "$HEALTH_COUNT" = "1"
+test "$OTHER_HEALTH_COUNT" = "0"
+
 run_as_user "$OWNER_ID" "select public.record_animal_event('$ORG_ID', '$ANIMAL_ID', 'death', now(), '{}'::jsonb, 'Test death event', null)"
 ANIMAL_STATUS="$(run_as_user "$OWNER_ID" "select status from public.animals where id = '$ANIMAL_ID'")"
 EVENT_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from public.animal_events where organization_id = '$ORG_ID'")"
