@@ -36,7 +36,7 @@ returns text[]
 language sql
 immutable
 as $$
-  select string_to_array(object_name, '/');
+  select (string_to_array(object_name, '/'))[1:array_length(string_to_array(object_name, '/'), 1) - 1];
 $$;
 alter table storage.objects enable row level security;
 grant usage on schema storage to authenticated;
