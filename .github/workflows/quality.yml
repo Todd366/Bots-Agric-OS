@@ -27,6 +27,8 @@ jobs:
             console.log(JSON.stringify({ name, severity: item.severity, direct: item.isDirect, range: item.range, fixAvailable: item.fixAvailable }));
           }
           NODE
+      - name: Enforce dependency security gate
+        run: npm audit --audit-level=low
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
