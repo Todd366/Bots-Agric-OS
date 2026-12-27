@@ -111,22 +111,26 @@ set search_path = ''
 as $$
 declare
   v_other_active_owners integer;
+  v_removes_active_owner boolean := false;
 begin
-  if tg_op = 'UPDATE' and (
-    new.organization_id is distinct from old.organization_id
-    or new.user_id is distinct from old.user_id
-  ) then
-    raise exception 'Membership identity cannot be reassigned' using errcode = '42501';
+  if tg_op = 'UPDATE' then
+    if new.organization_id is distinct from old.organization_id
+      or new.user_id is distinct from old.user_id then
+      raise exception 'Membership identity cannot be reassigned' using errcode = '42501';
+    end if;
   end if;
 
-  if old.role = 'owner'
-    and old.is_active
-    and (
-      tg_op = 'DELETE'
-      or new.role is distinct from 'owner'::public.member_role
-      or new.is_active is distinct from true
-    )
-  then
+  if old.role = 'owner' and old.is_active then
+    if tg_op = 'DELETE' then
+      v_removes_active_owner := true;
+    else
+      v_removes_active_owner :=
+        new.role is distinct from 'owner'::public.member_role
+        or new.is_active is distinct from true;
+    end if;
+  end if;
+
+  if v_removes_active_owner then
     perform 1
     from public.organizations o
     where o.id = old.organization_id
