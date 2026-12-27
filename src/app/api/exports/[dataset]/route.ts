@@ -244,7 +244,7 @@ export async function GET(
       .eq("organization_id", workspace.organization.id).maybeSingle();
     if (farmError) return failed("Could not validate the selected farm.", 500);
     if (!farm) return failed("The selected farm is not available in this organisation.", 404);
-    if (["health", "growth"].includes(dataset)) {
+    if (["health", "growth", "animal-events"].includes(dataset)) {
       const { data: farmAnimals, error: animalError } = await workspace.supabase
         .from("animals").select("id").eq("organization_id", workspace.organization.id).eq("farm_id", farmId);
       if (animalError) return failed("Could not load animals for the selected farm.", 500);
@@ -274,6 +274,21 @@ export async function GET(
       if (error) return failed("Could not export livestock records.", 500);
       const page = data ?? [];
       rows.push(...page.map((item) => [item.tag_number, item.name, item.species, item.breed, item.sex, item.date_of_birth, item.acquired_at, item.acquisition_price, item.status, item.farm_id, item.notes]));
+      if (page.length < PAGE_SIZE) break;
+    }
+  } else if (dataset === "animal-events") {
+    headers = ["Animal ID", "Event type", "Occurred at", "Details", "Notes", "Recorded by"];
+    for (let offset = 0; offset < MAX_ROWS; offset += PAGE_SIZE) {
+      const query = workspace.supabase.from("animal_events")
+        .select("animal_id, event_type, occurred_at, details, notes, recorded_by")
+        .eq("organization_id", workspace.organization.id).order("occurred_at");
+      if (farmId) query.in("animal_id", farmAnimalIds ?? []);
+      if (fromDate) query.gte("occurred_at", fromDate + "T00:00:00.000Z");
+      if (toDate) query.lte("occurred_at", toDate + "T23:59:59.999Z");
+      const { data, error } = await query.range(offset, offset + PAGE_SIZE - 1);
+      if (error) return failed("Could not export animal history events.", 500);
+      const page = data ?? [];
+      rows.push(...page.map((item) => [item.animal_id, item.event_type, item.occurred_at, JSON.stringify(item.details), item.notes, item.recorded_by]));
       if (page.length < PAGE_SIZE) break;
     }
   } else if (dataset === "health") {
