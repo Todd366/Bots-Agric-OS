@@ -101,3 +101,7 @@
 .health-form-actions span{font-size:10px;color:var(--muted)}
 .health-form-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:9px 13px;border:0;border-radius:8px;background:var(--green);color:white;font:600 11px 'DM Sans',sans-serif;cursor:pointer}
 @media(max-width:520px){.health-form{grid-template-columns:1fr}.health-full-field{grid-column:auto}.health-form-actions{align-items:stretch;flex-direction:column}}
+
+.animal-status.overdue{background:#fce9e7;color:#a3382d}
+.animal-status.due_soon{background:#fff2d8;color:#94600a}
+.animal-status.upcoming{background:#eaf1e9;color:#315f3d}
