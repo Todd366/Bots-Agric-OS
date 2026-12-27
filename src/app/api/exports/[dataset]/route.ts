@@ -135,6 +135,7 @@ async function pdfResponse(dataset: string, organizationName: string, headers: s
   const document = await PDFDocument.create();
   document.setTitle(`${dataset} report - ${organizationName}`);
   document.setAuthor("Bots Agric OS");
+  const pdfOrganizationName = organizationName.normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^\\x20-\\x7E]/g, "?");
   const regular = await document.embedFont(StandardFonts.Helvetica);
   const bold = await document.embedFont(StandardFonts.HelveticaBold);
   const pageWidth = 842;
@@ -150,7 +151,7 @@ async function pdfResponse(dataset: string, organizationName: string, headers: s
   for (let pageIndex = 0; pageIndex < pageCount; pageIndex += 1) {
     const page = document.addPage([pageWidth, pageHeight]);
     page.drawText("BOTS AGRIC OS", { x: margin, y: pageHeight - 30, size: 10, font: bold, color: rgb(0.09, 0.23, 0.19) });
-    page.drawText(`${dataset.toUpperCase()} REPORT | ${organizationName.slice(0, 72)} | ${new Date().toISOString().slice(0, 10)}`, {
+    page.drawText(`${dataset.toUpperCase()} REPORT | ${pdfOrganizationName.slice(0, 72)} | ${new Date().toISOString().slice(0, 10)}`, {
       x: margin, y: pageHeight - 46, size: 8, font: regular, color: rgb(0.25, 0.29, 0.27),
     });
     page.drawText(`Rows: ${rows.length} | Page ${pageIndex + 1} of ${pageCount}`, {
