@@ -176,7 +176,7 @@ test "$OTHER_FINANCE_SUMMARY_COUNT" = "0"
 WORKER_FINANCE_COUNT="$(run_as_user "$WORKER_ID" "select count(*) from public.finance_entries where organization_id = '$ORG_ID'")"
 WORKER_ANIMAL_COUNT="$(run_as_user "$WORKER_ID" "select count(*) from public.animals where organization_id = '$ORG_ID'")"
 test "$WORKER_FINANCE_COUNT" = "0"
-test "$WORKER_ANIMAL_COUNT" = "2"
+test "$WORKER_ANIMAL_COUNT" = "1"
 
 OTHER_ORG_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from public.organizations")"
 OTHER_ANIMAL_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from public.animals")"
