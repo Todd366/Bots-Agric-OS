@@ -2,18 +2,19 @@
 
 **A multi-farm operating system for the Botswana agriculture sector.**
 
-Bots Agric OS is being built as a complete, organisation-scoped platform for farms, farmers' groups and central administrators. The application separates organisations, farms, users and records, with a traceable history of operational changes.
+Bots Agric OS is being built for farms, farmers' groups and central administrators. Organisations, farms, users and operational records are separated by database-enforced tenant boundaries. Changes to important records are traceable through an audit ledger.
 
 ## Product areas
 
-- **Livestock:** unique animal identity, profiles, acquisition details, current status and lifecycle history.
-- **Animal health:** vaccinations, treatments, medicines, administration details, due dates and reminders.
-- **Breeding:** mating records, pregnancy checks, expected dates, outcomes and parentage.
-- **Growth:** individual weight history and growth trends.
-- **Farm finance:** income, expenses, medicine/feed costs and period summaries.
-- **Reports:** operational and financial reports with export workflows.
-- **Team & access:** individual accounts, organisation/farm membership and role-based access.
-- **Administration:** multiple farms, central oversight and audited role changes.
+- **Livestock:** animal identity, acquisition details, parentage, profiles, photographs and controlled lifecycle events.
+- **Animal health:** vaccinations, treatments, medicine records, veterinary checks and database-calculated due/overdue schedules.
+- **Breeding:** validated dam/sire pairing, breeding attempts, pregnancy checks, expected dates and outcomes.
+- **Growth:** individual weights, body-condition scores, measurement history and trend lines.
+- **Poultry:** flock placement as day 1, live bird counts, mortality, vaccination, feed costs, weight samples, transfers and slaughter.
+- **Farm finance:** append-only income and expense ledger, farm allocation and full-ledger monthly/annual summaries.
+- **Reports:** organisation-scoped CSV exports for livestock, health, breeding, poultry, growth and authorised finance data.
+- **Team & access:** self-registration, organisation directory, role assignment, access deactivation and protected owner/admin controls.
+- **Audit history:** owner/admin review of database-triggered before/after snapshots.
 
 ## Technology
 
@@ -24,19 +25,24 @@ Bots Agric OS is being built as a complete, organisation-scoped platform for far
 
 ## Current implementation
 
-The application foundation now includes:
+The development branch contains first working slices of:
 
-- Supabase email/password sign-in and sign-out actions.
-- Atomic first-workspace creation (organisation, owner membership and first farm).
-- Organisation-aware server-side workspace context.
-- Live dashboard counts and expense totals when a Supabase project is connected.
-- A first database-backed livestock register with animal identity, species, breed, sex, dates, acquisition value and notes.
-- Atomic livestock registration with an initial birth, purchase or note event.
-- Organisation-scoped database policies, private storage buckets and automatic audit triggers.
-- Append-only lifecycle and finance ledgers.
-- PostgreSQL integration tests for migration application, tenant isolation, livestock registration, storage access and audit immutability.
+- Supabase email/password sign-in, self-registration and sign-out.
+- Auth profile synchronisation and a personal account page that displays the user's ID for membership onboarding.
+- Atomic first-workspace creation: organisation, owner membership and first farm.
+- Multi-organisation workspace switching.
+- Role-aware team directory and membership management. Owner memberships are protected; admins cannot promote or manage other admins.
+- Database-backed livestock registration, organisation-wide unique tags, parent selection, individual profiles, private photographs and lifecycle history.
+- Controlled animal status and farm-transfer events; direct status/farm changes are blocked.
+- Health event entry, individual history and database-calculated upcoming, due-soon and overdue schedules.
+- Validated breeding records, parent pairing, outcome updates and offspring parentage.
+- Individual weight capture, body-condition scores and per-animal trend visualisations.
+- Poultry batch tracking from placement day 1 through mortality, vaccination, feed, weight sampling, transfers and slaughter. Live counts are derived from events.
+- Append-only finance entry and database-calculated monthly/annual summaries. Finance reads and exports are restricted by role.
+- Tenant-scoped CSV export endpoints and an owner/admin audit history viewer.
+- PostgreSQL integration tests for RLS boundaries, role restrictions, profile visibility, immutable ledgers, lifecycle integrity and derived poultry/finance/health summaries.
 
-This is an active engineering build, not a production-ready release. Health scheduling, breeding workflows, weight capture, finance entry screens, exports, central administration and production operations remain to be completed.
+These are repository-level implementation slices, not proof of a live client deployment. A dedicated Supabase project has not yet been provisioned for this application, migrations have not been applied to a production database, and no Vercel production deployment has been verified.
 
 ## Local setup
 
@@ -44,14 +50,15 @@ This is an active engineering build, not a production-ready release. Health sche
 2. Copy `.env.example` to `.env.local`.
 3. Create a dedicated Supabase project and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 4. Review and apply every SQL migration in `supabase/migrations/` in filename order.
-5. Run:
+5. Configure Supabase Auth email confirmation and the production site/redirect URLs.
+6. Run:
 
 ```bash
 npm install
 npm run dev
 ```
 
-The dashboard can be inspected without Supabase credentials, but authentication and persisted records require a connected project. The first account must be created through Supabase Auth before using the workspace setup screen.
+After Supabase is connected, the first account can register through `/signup` and create the initial organisation/farm. Other people register their own accounts, open **My account** to copy their user ID, and share that ID with the organisation owner/admin. The owner/admin adds the existing account and assigns its role. Email invitations are not implemented yet.
 
 ## Verification
 
@@ -60,7 +67,7 @@ GitHub Actions runs:
 - TypeScript type checking.
 - ESLint.
 - Next.js production build.
-- PostgreSQL integration tests that apply the migrations to a disposable database and test tenant boundaries.
+- PostgreSQL integration tests that apply migrations to a disposable database and exercise tenant isolation, role policies and operational integrity.
 
 Run the database test locally against a disposable PostgreSQL database with the PostgreSQL client installed:
 
@@ -70,19 +77,24 @@ DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres bash scripts/t
 
 ## Security baseline
 
-- Browser code uses only the Supabase publishable key. Never expose the service-role key or a Supabase secret key in a `NEXT_PUBLIC_*` variable.
+- Browser code uses only the Supabase publishable key. Never expose a service-role or secret key in a `NEXT_PUBLIC_*` variable.
 - Organisation membership and roles are stored in database tables, not trusted from user-editable profile metadata.
-- RLS membership checks use narrowly scoped functions in a non-exposed `private` schema to avoid recursive policy evaluation.
-- Workspace creation and livestock registration execute as atomic database functions under the signed-in user's permissions.
-- Lifecycle events, financial entries and audit history are append-only through authenticated access policies.
-- Audit triggers record inserts, updates and deletes on the principal operational tables.
-- Animal photos and farm documents use private storage buckets with organisation-scoped policies.
+- Membership checks use narrowly scoped functions in a non-exposed `private` schema to avoid recursive RLS evaluation.
+- First-workspace creation is atomic and runs through a narrowly scoped private security-definer function that validates the signed-in user.
+- Animal status and farm transfers must be recorded through a validated lifecycle function.
+- Animal events, health records, weight records, poultry events, finance entries and audit logs are append-only through authenticated access policies.
+- Poultry headcount changes are serialized and validated against the current live count in PostgreSQL.
+- Finance records and summaries are restricted to owner, admin, farm manager and finance roles.
+- Profiles are visible only to the user and people sharing an active organisation.
+- Animal photographs and other private files use organisation-scoped Storage policies.
 
-Managed database backups, point-in-time recovery, file-object backup, restore drills, MFA enforcement, invitation delivery, rate limiting, monitoring and formal security review must still be configured and verified for the selected production plan.
+Managed database backups, point-in-time recovery, file-object backup, restore drills, MFA enforcement, invitation delivery, rate limiting, monitoring, live Supabase security advisories and formal security review must still be configured and verified for the selected production plan.
 
 ## Data and operational boundaries
 
 - Dashboard indicators are queried from stored records; no sample farm totals are presented as live data.
-- Animal status is not a manually maintained headcount. Inventory counts derive from animal records and their current statuses.
-- Lifecycle and finance corrections should be recorded as new events/entries rather than rewriting history.
-- Do not enter real farm records until the dedicated Supabase project has been configured, all migrations have been applied, and the integration/security checks have passed.
+- Animal headcounts derive from animal status and controlled lifecycle events.
+- Poultry live counts derive from placement, mortality, transfer and slaughter events.
+- Health due status and finance period totals are calculated in PostgreSQL, not inferred from the latest screen rows.
+- CSV files open in Excel and spreadsheet applications. Native XLSX workbooks and formatted PDF reports are not implemented yet.
+- Do not enter real farm records until a dedicated Supabase project is configured, all migrations are applied, and live security and operational acceptance tests are completed.
