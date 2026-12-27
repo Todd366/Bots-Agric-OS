@@ -18,7 +18,11 @@ run_as_user() {
   psql "$DATABASE_URL" -qAt -v ON_ERROR_STOP=1 -c "set role authenticated; select set_config('request.jwt.claim.sub', '$user_id', false); $*" | tail -n 1
 }
 
-AUTH_UID="$(run_as_user "$OWNER_ID" "select auth.uid()::text")"\necho "Test JWT subject: $AUTH_UID"\ntest "$AUTH_UID" = "$OWNER_ID"\n\nWORKSPACE_RESULT="$(run_as_user "$OWNER_ID" "select organization_id::text || '|' || farm_id::text from public.create_workspace('Integration Test Group','Integration Farm','Kgatleng','Mochudi')")"
+AUTH_UID="$(run_as_user "$OWNER_ID" "select auth.uid()::text")"
+echo "Test JWT subject: $AUTH_UID"
+test "$AUTH_UID" = "$OWNER_ID"
+
+WORKSPACE_RESULT="$(run_as_user "$OWNER_ID" "select organization_id::text || '|' || farm_id::text from public.create_workspace('Integration Test Group','Integration Farm','Kgatleng','Mochudi')")"
 IFS='|' read -r ORG_ID FARM_ID <<< "$WORKSPACE_RESULT"
 test -n "$ORG_ID"
 test -n "$FARM_ID"
