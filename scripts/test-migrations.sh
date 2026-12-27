@@ -208,6 +208,13 @@ if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "update public.audit_logs set acti
   exit 1
 fi
 
+# An administrator cannot delete an owner row directly, even with table-level DELETE grant.
+run_as_user "$OWNER_ID" "select public.manage_organization_member('$ORG_ID', '$NEW_ID', 'admin', true)"
+if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "set role authenticated; select set_config('request.jwt.claim.sub', '$NEW_ID', false); delete from public.memberships where organization_id = '$ORG_ID' and user_id = '$OWNER_ID';"; then
+  echo "Administrator unexpectedly deleted an owner membership"
+  exit 1
+fi
+
 # Direct-table attempts must not remove or deactivate the only active owner.
 if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "set role authenticated; select set_config('request.jwt.claim.sub', '$OWNER_ID', false); delete from public.memberships where organization_id = '$ORG_ID' and user_id = '$OWNER_ID';"; then
   echo "Final owner membership unexpectedly deleted"
