@@ -242,3 +242,11 @@
 .poultry-event small{font-size:10px;color:var(--muted);overflow-wrap:anywhere}
 .animal-status.completed{background:#eaf1e9;color:#315f3d}
 @media(max-width:560px){.poultry-form{grid-template-columns:1fr}.poultry-full-field{grid-column:auto}.poultry-form-actions{align-items:stretch;flex-direction:column}.poultry-event{grid-template-columns:1fr 1fr}.poultry-event>div:last-child{grid-column:1/-1}}
+
+.account-page{display:flex;flex-direction:column;gap:18px}
+.account-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.account-id{grid-column:1/-1}
+.account-id code{font-size:11px;overflow-wrap:anywhere;user-select:all}
+.auth-back a{color:var(--green);font-weight:700;text-decoration:none}
+.auth-back a:hover{text-decoration:underline}
+@media(max-width:480px){.account-facts{grid-template-columns:1fr}.account-id{grid-column:auto}}
