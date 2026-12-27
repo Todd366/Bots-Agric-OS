@@ -154,6 +154,9 @@ INITIAL_EVENT_NOTE="$(run_as_user "$OWNER_ID" "select notes from public.animal_e
 test "$INITIAL_EVENT_NOTE" = "Initial registration"
 
 run_as_user "$OWNER_ID" "insert into storage.objects(id, bucket_id, name) values (1, 'animal-media', '$ORG_ID/$ANIMAL_ID/CATTLE-0001.jpg')"
+run_as_user "$OWNER_ID" "select public.register_animal('$ORG_ID', '$SECOND_FARM_ID', 'CATTLE-OTHER-FARM', 'Second Farm Cow', 'Cattle', 'Tswana', 'female', null, current_date, 1000.00, null, null, 'Unassigned farm storage fixture')"
+SECOND_FARM_ANIMAL_ID="$(run_as_user "$OWNER_ID" "select id::text from public.animals where organization_id = '$ORG_ID' and tag_number = 'CATTLE-OTHER-FARM'")"
+run_as_user "$OWNER_ID" "insert into storage.objects(id, bucket_id, name) values (2, 'animal-media', '$ORG_ID/$SECOND_FARM_ANIMAL_ID/SECOND-FARM.jpg')"
 run_as_user "$OWNER_ID" "insert into public.animal_media(organization_id, animal_id, storage_path, content_type, byte_size, uploaded_by) values ('$ORG_ID', '$ANIMAL_ID', '$ORG_ID/$ANIMAL_ID/CATTLE-0001.jpg', 'image/jpeg', 4096, '$OWNER_ID')"
 MEDIA_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from public.animal_media where organization_id = '$ORG_ID'")"
 OTHER_MEDIA_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from public.animal_media")"
@@ -185,8 +188,14 @@ test "$OTHER_ANIMAL_COUNT" = "0"
 
 OWNER_FILE_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from storage.objects")"
 OTHER_FILE_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from storage.objects")"
-test "$OWNER_FILE_COUNT" = "1"
+WORKER_FILE_COUNT="$(run_as_user "$WORKER_ID" "select count(*) from storage.objects")"
+test "$OWNER_FILE_COUNT" = "2"
 test "$OTHER_FILE_COUNT" = "0"
+test "$WORKER_FILE_COUNT" = "1"
+if run_as_user "$WORKER_ID" "insert into storage.objects(bucket_id, name) values ('animal-media', '$ORG_ID/$SECOND_FARM_ANIMAL_ID/UNAUTHORIZED.jpg')"; then
+  echo "Worker unexpectedly uploaded to an unassigned farm"
+  exit 1
+fi
 
 if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "update public.audit_logs set action = 'TAMPERED' where organization_id = '$ORG_ID';"; then
   echo "Audit log mutation unexpectedly succeeded"
