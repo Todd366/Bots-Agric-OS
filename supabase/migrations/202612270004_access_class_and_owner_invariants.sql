@@ -107,8 +107,9 @@ using (
 create or replace function private.guard_membership_owner_invariant()
 returns trigger
 language plpgsql
+security definer
 set search_path = ''
-as $$
+as $
 declare
   v_other_active_owners integer;
   v_removes_active_owner boolean := false;
