@@ -1401,3 +1401,54 @@ join public.poultry_batches b
   on b.id = e.batch_id and b.organization_id = e.organization_id;
 
 grant select on public.poultry_batch_summary, public.poultry_batch_event_timeline to authenticated;
+
+
+-- Least-privilege grants for all exposed tables and views created or hardened
+-- in this migration. RLS controls rows; grants control which operations exist.
+drop policy if exists "health roles write health records" on public.health_records;
+create policy "health roles append health records" on public.health_records
+for insert to authenticated
+with check (private.has_org_access(
+  organization_id,
+  array['owner','admin','farm_manager','veterinarian']::public.member_role[]
+));
+
+drop policy if exists "workers write weights" on public.weight_records;
+create policy "workers append weights" on public.weight_records
+for insert to authenticated
+with check (private.has_org_access(
+  organization_id,
+  array['owner','admin','farm_manager','worker']::public.member_role[]
+));
+
+revoke all on table
+  public.organizations, public.memberships, public.farms, public.animals,
+  public.animal_events, public.health_records, public.breeding_records,
+  public.weight_records, public.finance_entries, public.audit_logs,
+  public.profiles, public.animal_media, public.poultry_batches,
+  public.poultry_batch_events
+from anon;
+
+revoke delete on table
+  public.organizations, public.farms, public.animals, public.breeding_records
+from authenticated;
+revoke update, delete on table
+  public.animal_events, public.health_records, public.weight_records,
+  public.finance_entries
+from authenticated;
+
+grant select, insert, update on table public.organizations, public.farms, public.animals,
+  public.breeding_records to authenticated;
+grant select, insert on table public.memberships, public.animal_events,
+  public.health_records, public.weight_records, public.finance_entries to authenticated;
+grant select on table public.audit_logs, public.profiles to authenticated;
+grant select, insert, delete on table public.animal_media to authenticated;
+grant select, insert on table public.poultry_batches to authenticated;
+grant select on table public.poultry_batch_events to authenticated;
+
+revoke all on public.health_schedule, public.finance_monthly_summary,
+  public.finance_annual_summary, public.poultry_batch_summary,
+  public.poultry_batch_event_timeline from anon, authenticated;
+grant select on public.health_schedule, public.finance_monthly_summary,
+  public.finance_annual_summary, public.poultry_batch_summary,
+  public.poultry_batch_event_timeline to authenticated;
