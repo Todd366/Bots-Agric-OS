@@ -57,6 +57,12 @@ OTHER_BREEDING_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from public.bre
 test "$BREEDING_OUTCOME" = "confirmed_pregnant"
 test "$OTHER_BREEDING_COUNT" = "0"
 
+run_as_user "$OWNER_ID" "insert into public.weight_records(organization_id, animal_id, measured_at, weight_kg, body_condition_score, recorded_by) values ('$ORG_ID', '$ANIMAL_ID', current_date, 245.50, 3.5, '$OWNER_ID')"
+WEIGHT_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from public.weight_records where organization_id = '$ORG_ID'")"
+OTHER_WEIGHT_COUNT="$(run_as_user "$OTHER_ID" "select count(*) from public.weight_records")"
+test "$WEIGHT_COUNT" = "1"
+test "$OTHER_WEIGHT_COUNT" = "0"
+
 run_as_user "$OWNER_ID" "select public.record_animal_event('$ORG_ID', '$ANIMAL_ID', 'death', now(), '{}'::jsonb, 'Test death event', null)"
 ANIMAL_STATUS="$(run_as_user "$OWNER_ID" "select status from public.animals where id = '$ANIMAL_ID'")"
 EVENT_COUNT="$(run_as_user "$OWNER_ID" "select count(*) from public.animal_events where organization_id = '$ORG_ID'")"
