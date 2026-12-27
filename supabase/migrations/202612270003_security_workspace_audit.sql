@@ -654,3 +654,29 @@ for each row execute function private.write_audit_log();
 -- Animal identifiers are unique across the entire organisation, not merely within one farm.
 create unique index if not exists animals_organization_tag_number_uidx
 on public.animals(organization_id, tag_number);
+
+
+-- Read-only schedule projection. SECURITY INVOKER preserves health_records RLS
+-- for every caller while deriving due status from the database clock.
+create or replace view public.health_schedule
+with (security_invoker = true)
+as
+select
+  h.id,
+  h.organization_id,
+  h.animal_id,
+  h.record_type,
+  h.treatment_name,
+  h.medicine,
+  h.dosage,
+  h.administered_at,
+  h.next_due_at,
+  case
+    when h.next_due_at < now() then 'overdue'
+    when h.next_due_at < now() + interval '30 days' then 'due_soon'
+    else 'upcoming'
+  end as due_status
+from public.health_records h
+where h.next_due_at is not null;
+
+grant select on public.health_schedule to authenticated;
