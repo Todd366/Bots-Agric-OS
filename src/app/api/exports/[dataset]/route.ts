@@ -90,10 +90,10 @@ async function pdfResponse(dataset: string, headers: string[], rows: CsvRow[]) {
   for (let pageIndex = 0; pageIndex < pageCount; pageIndex += 1) {
     const page = document.addPage([pageWidth, pageHeight]);
     page.drawText("BOTS AGRIC OS", { x: margin, y: pageHeight - 30, size: 10, font: bold, color: rgb(0.09, 0.23, 0.19) });
-    page.drawText(`${dataset.toUpperCase()} REPORT · ${new Date().toISOString().slice(0, 10)}`, {
+    page.drawText(`${dataset.toUpperCase()} REPORT | ${new Date().toISOString().slice(0, 10)}`, {
       x: margin, y: pageHeight - 46, size: 8, font: regular, color: rgb(0.25, 0.29, 0.27),
     });
-    page.drawText(`Rows: ${rows.length} · Page ${pageIndex + 1} of ${pageCount}`, {
+    page.drawText(`Rows: ${rows.length} | Page ${pageIndex + 1} of ${pageCount}`, {
       x: pageWidth - 170, y: pageHeight - 30, size: 7, font: regular, color: rgb(0.35, 0.38, 0.36),
     });
     const tableTop = pageHeight - 64;
