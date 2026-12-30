@@ -1,8 +1,8 @@
-# Bots Agric OS
+# Badeti Farms
 
 **A multi-farm operating system for the Botswana agriculture sector.**
 
-Bots Agric OS is being built for farms, farmers' groups and central administrators. Organisations, farms, users and operational records are separated by database-enforced tenant boundaries. Changes to important records are traceable through an audit ledger.
+Badeti Farms is being built for farms, farmers' groups and central administrators. Organisations, farms, users and operational records are separated by database-enforced tenant boundaries. Changes to important records are traceable through an audit ledger.
 
 ## Product areas
 

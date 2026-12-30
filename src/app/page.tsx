@@ -15,6 +15,8 @@ const modules = [
   { name: "Poultry", detail: "Flock placement, health, growth and slaughter", href: "/poultry", icon: Bird, tone: "green" },
   { name: "Growth & weights", detail: "Monthly weights and performance trends", href: "/growth", icon: Scale, tone: "blue" },
   { name: "Farm finance", detail: "Income, expenses and cost tracking", href: "/finance", icon: Coins, tone: "violet" },
+  { name: "Tasks", detail: "Farm jobs and reminders", href: "/tasks", icon: CalendarDays, tone: "amber" },
+  { name: "Inventory", detail: "Feed, medicine and supplies", href: "/inventory", icon: Wheat, tone: "green" },
   { name: "Reports", detail: "Operational and financial reporting", href: "/reports", icon: ClipboardList, tone: "slate" },
 ];
 
@@ -50,7 +52,7 @@ export default async function HomePage() {
       <aside className="sidebar">
         <Link href="/" className="brand">
           <span className="brand-mark"><Wheat size={23} /></span>
-          <span><strong>Bots Agric OS</strong><small>FARM OPERATIONS</small></span>
+          <span><strong>Badeti Farms</strong><small>FARM OPERATIONS</small></span>
         </Link>
         <div className="workspace-label">WORKSPACE</div>
         <nav className="side-nav">
@@ -71,7 +73,7 @@ export default async function HomePage() {
       <section className="main-area">
         <header className="topbar">
           <div className="breadcrumb">Workspace <span>/</span> <b>Overview</b></div>
-          <div className="topbar-right"><span className="status-dot" /> {workspace ? <span className="connection-label">{workspace.organization.name}</span> : <span className="connection-label">Setup mode</span>} {workspace && workspace.organizations.length > 1 && <form action={switchWorkspace} className="workspace-switcher"><select name="organizationId" defaultValue={workspace.organization.id} aria-label="Select organisation">{workspace.organizations.map((org) => <option key={org.id} value={org.id}>{org.name}</option>)}</select><button type="submit">Switch</button></form>} {workspace && <form action={signOut}><button className="signout-button" type="submit">Sign out</button></form>}<div className="avatar">BA</div></div>
+          <div className="topbar-right"><span className="status-dot" /> {workspace ? <span className="connection-label">{workspace.organization.name}</span> : <span className="connection-label">Setup mode</span>} {workspace && workspace.organizations.length > 1 && <form action={switchWorkspace} className="workspace-switcher"><select name="organizationId" defaultValue={workspace.organization.id} aria-label="Select organisation">{workspace.organizations.map((org) => <option key={org.id} value={org.id}>{org.name}</option>)}</select><button type="submit">Switch</button></form>} {workspace && <form action={signOut}><button className="signout-button" type="submit">Sign out</button></form>}<div className="avatar">BF</div></div>
         </header>
 
         <div className="page-content">
@@ -95,11 +97,11 @@ export default async function HomePage() {
             {metrics.map((metric) => <article className="metric-card" key={metric.label}><div className="metric-top"><span>{metric.label}</span><span className="metric-icon"><metric.icon size={18} /></span></div><div className="metric-value">{metric.value}</div><div className="metric-note">{metric.note}</div></article>)}
           </div>
 
-          <div className="section-heading modules-heading"><div><h2>Management modules</h2><p>Choose an area to manage or review.</p></div><span className="module-count">07 MODULES</span></div>
+          <div className="section-heading modules-heading"><div><h2>Management modules</h2><p>Choose an area to manage or review.</p></div><span className="module-count">09 MODULES</span></div>
           <div className="module-grid">
             {modules.map((module) => <Link href={module.href} className="module-card" key={module.href}><span className={"module-icon " + module.tone}><module.icon size={20} /></span><span className="module-copy"><b>{module.name}</b><small>{module.detail}</small></span><ArrowUpRight className="module-arrow" size={17} /></Link>)}
           </div>
-          <footer className="page-footer"><span>Bots Agric OS</span><span>Built for accountable farm operations in Botswana.</span></footer>
+          <footer className="page-footer"><span>Badeti Farms</span><span>Built for accountable farm operations in Botswana.</span></footer>
         </div>
       </section>
     </main>

@@ -54,7 +54,7 @@ function excelColumn(index: number): string {
 
 function xlsxResponse(dataset: string, organizationName: string, headers: string[], rows: CsvRow[]) {
   const reportDate = new Date().toISOString().slice(0, 10);
-  const title = `BOTS AGRIC OS | ${organizationName} | ${dataset.toUpperCase()} | ${reportDate}`;
+  const title = `BADETI FARMS | ${organizationName} | ${dataset.toUpperCase()} | ${reportDate}`;
   const allRows: CsvRow[] = [[title], headers, ...rows];
   const lastColumn = excelColumn(Math.max(headers.length - 1, 0));
   const lastRow = Math.max(2, allRows.length);
@@ -134,7 +134,7 @@ function xlsxResponse(dataset: string, organizationName: string, headers: string
 async function pdfResponse(dataset: string, organizationName: string, headers: string[], rows: CsvRow[]) {
   const document = await PDFDocument.create();
   document.setTitle(`${dataset} report - ${organizationName}`);
-  document.setAuthor("Bots Agric OS");
+  document.setAuthor("Badeti Farms");
   const pdfOrganizationName = organizationName.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7E]/g, "?");
   const regular = await document.embedFont(StandardFonts.Helvetica);
   const bold = await document.embedFont(StandardFonts.HelveticaBold);
@@ -150,7 +150,7 @@ async function pdfResponse(dataset: string, organizationName: string, headers: s
 
   for (let pageIndex = 0; pageIndex < pageCount; pageIndex += 1) {
     const page = document.addPage([pageWidth, pageHeight]);
-    page.drawText("BOTS AGRIC OS", { x: margin, y: pageHeight - 30, size: 10, font: bold, color: rgb(0.09, 0.23, 0.19) });
+    page.drawText("BADETI FARMS", { x: margin, y: pageHeight - 30, size: 10, font: bold, color: rgb(0.09, 0.23, 0.19) });
     page.drawText(`${dataset.toUpperCase()} REPORT | ${pdfOrganizationName.slice(0, 72)} | ${new Date().toISOString().slice(0, 10)}`, {
       x: margin, y: pageHeight - 46, size: 8, font: regular, color: rgb(0.25, 0.29, 0.27),
     });

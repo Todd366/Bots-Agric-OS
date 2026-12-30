@@ -1,4 +1,4 @@
-# Bots Agric OS — Organisation Role Matrix
+# Badeti Farms — Organisation Role Matrix
 
 **Status:** describes the current database policy baseline in the development branch. Confirm against the live project after migrations are applied.
 

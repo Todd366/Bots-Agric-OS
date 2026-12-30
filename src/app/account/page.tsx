@@ -17,7 +17,7 @@ export default async function AccountPage({
   const displayName = typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : "Account holder";
   return <main className="module-page account-page">
     <Link href="/" className="back-link"><ArrowLeft size={16} /> Back to overview</Link>
-    <div className="livestock-heading"><div><div className="eyebrow">BOTS AGRIC OS / PERSONAL ACCOUNT</div><h1>My account</h1><p>Your individual login and organisation membership details.</p></div><span className="build-status">AUTHENTICATED</span></div>
+    <div className="livestock-heading"><div><div className="eyebrow">BADETI FARMS / PERSONAL ACCOUNT</div><h1>My account</h1><p>Your individual login and organisation membership details.</p></div><span className="build-status">AUTHENTICATED</span></div>
     {created && <div className="success-banner" role="status">Your account is registered. Share your user ID with an organisation owner to request membership.</div>}
     <section className="module-panel">
       <div className="panel-title"><div><h2>Account identity</h2><p>Your account credentials are private and must never be shared.</p></div><span className="panel-icon"><UserCircle size={18} /></span></div>

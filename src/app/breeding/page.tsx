@@ -47,7 +47,7 @@ export default async function BreedingPage({
 
   return <main className="module-page breeding-page">
     <Link href="/" className="back-link"><ArrowLeft size={16} /> Back to overview</Link>
-    <div className="livestock-heading"><div><div className="eyebrow">BOTS AGRIC OS / {workspace.organization.name.toUpperCase()}</div><h1>Breeding & reproduction</h1><p>Breeding events, pregnancy checks, outcomes and animal lineage.</p></div><span className="build-status">LIVE DATABASE</span></div>
+    <div className="livestock-heading"><div><div className="eyebrow">BADETI FARMS / {workspace.organization.name.toUpperCase()}</div><h1>Breeding & reproduction</h1><p>Breeding events, pregnancy checks, outcomes and animal lineage.</p></div><span className="build-status">LIVE DATABASE</span></div>
 
     {created && <div className="success-banner" role="status">Breeding event recorded.</div>}
     {updated && <div className="success-banner" role="status">Breeding outcome updated and audit history retained.</div>}

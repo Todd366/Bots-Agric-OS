@@ -17,7 +17,7 @@ export default async function SignupPage({
   const { error, "check-email": checkEmail } = await searchParams;
   return <main className="auth-screen">
     <section className="auth-card">
-      <Link href="/" className="brand auth-brand"><span className="brand-mark"><Wheat size={23} /></span><span><strong>Bots Agric OS</strong><small>FARM OPERATIONS</small></span></Link>
+      <Link href="/" className="brand auth-brand"><span className="brand-mark"><Wheat size={23} /></span><span><strong>Badeti Farms</strong><small>FARM OPERATIONS</small></span></Link>
       <div className="eyebrow">INDIVIDUAL ACCOUNT</div>
       <h1>Create account</h1>
       <p className="auth-intro">Create your own secure login. An organisation owner must add your account to a farm workspace before you can access its records.</p>

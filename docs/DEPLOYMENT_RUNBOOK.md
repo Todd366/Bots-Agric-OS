@@ -1,4 +1,4 @@
-# Bots Agric OS — Deployment and Handover Runbook
+# Badeti Farms — Deployment and Handover Runbook
 
 **Status:** preparation guide; not evidence of a live deployment.
 
@@ -15,7 +15,7 @@ Confirm the following with the client:
 - Data retention, recovery point and recovery time expectations.
 - Who owns the Supabase organisation, project, Vercel team and domain.
 
-Create a dedicated Supabase project for Bots Agric OS. Do not reuse an unrelated personal or client project.
+Create a dedicated Supabase project for Badeti Farms. Do not reuse an unrelated personal or client project.
 
 ## 2. Supabase project configuration
 

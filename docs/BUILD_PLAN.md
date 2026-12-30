@@ -1,4 +1,4 @@
-# Bots Agric OS — Build Plan
+# Badeti Farms — Build Plan
 
 ## Delivery sequence
 

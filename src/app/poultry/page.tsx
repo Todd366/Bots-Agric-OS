@@ -50,7 +50,7 @@ export default async function PoultryPage({
 
   return <main className="module-page poultry-page">
     <Link href="/" className="back-link"><ArrowLeft size={16} /> Back to overview</Link>
-    <div className="livestock-heading"><div><div className="eyebrow">BOTS AGRIC OS / {workspace.organization.name.toUpperCase()}</div><h1>Poultry lifecycle</h1><p>Track every flock from placement day 1 through mortality, production and slaughter.</p></div><span className="build-status">BATCH TRACKING</span></div>
+    <div className="livestock-heading"><div><div className="eyebrow">BADETI FARMS / {workspace.organization.name.toUpperCase()}</div><h1>Poultry lifecycle</h1><p>Track every flock from placement day 1 through mortality, production and slaughter.</p></div><span className="build-status">BATCH TRACKING</span></div>
     {created && <div className="success-banner" role="status">Poultry batch registered. Day 1 is anchored to its placement date.</div>}
     {event && <div className="success-banner" role="status">Poultry lifecycle event recorded and live bird count recalculated.</div>}
     {error && <div className="auth-error" role="alert">{errors[error] ?? "An error occurred."}</div>}

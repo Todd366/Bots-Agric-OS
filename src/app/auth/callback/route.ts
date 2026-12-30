@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
   const next = request.nextUrl.searchParams.get("next");
   const destination = next === "/set-password" ? "/set-password" : next === "/account" ? "/account" : "/";
 
-  if (!tokenHash || (type !== "email" && type !== "invite")) {
+  if (!tokenHash || (type !== "email" && type !== "invite" && type !== "recovery")) {
     return redirectTo(request, "/login?error=callback");
   }
 

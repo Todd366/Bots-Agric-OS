@@ -28,7 +28,7 @@ export default async function ReportsPage() {
 
   return <main className="module-page reports-page">
     <Link href="/" className="back-link"><ArrowLeft size={16} /> Back to overview</Link>
-    <div className="livestock-heading"><div><div className="eyebrow">BOTS AGRIC OS / {workspace.organization.name.toUpperCase()}</div><h1>Reports & exports</h1><p>Download organisation records, optionally narrowed to a reporting period.</p></div><span className="build-status">3 EXPORT FORMATS</span></div>
+    <div className="livestock-heading"><div><div className="eyebrow">BADETI FARMS / {workspace.organization.name.toUpperCase()}</div><h1>Reports & exports</h1><p>Download organisation records, optionally narrowed to a reporting period.</p></div><span className="build-status">3 EXPORT FORMATS</span></div>
     <section className="module-panel">
       <div className="panel-title"><div><h2>Available data exports</h2><p>Each export is scoped to the active organisation and respects database access policies.</p></div><span className="panel-icon"><FileSpreadsheet size={18} /></span></div>
       <div className="report-export-list">{available.map((item) => <article className="report-export" key={item.id}><span className="report-export-icon"><FileText size={19} /></span><div><b>{item.title}</b><small>{item.description}</small><small>Date range applies to: {item.dateField}.</small></div><form action={"/api/exports/" + item.id} method="get" className="report-filter-form">

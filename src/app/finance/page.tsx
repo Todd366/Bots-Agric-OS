@@ -38,7 +38,7 @@ export default async function FinancePage({
 
   return <main className="module-page finance-page">
     <Link href="/" className="back-link"><ArrowLeft size={16} /> Back to overview</Link>
-    <div className="livestock-heading"><div><div className="eyebrow">BOTS AGRIC OS / {workspace.organization.name.toUpperCase()}</div><h1>Farm finance</h1><p>Income, operating costs and farm-level financial history.</p></div><span className="build-status">LIVE DATABASE</span></div>
+    <div className="livestock-heading"><div><div className="eyebrow">BADETI FARMS / {workspace.organization.name.toUpperCase()}</div><h1>Farm finance</h1><p>Income, operating costs and farm-level financial history.</p></div><span className="build-status">LIVE DATABASE</span></div>
     {created && <div className="success-banner" role="status">Financial entry recorded in the append-only ledger.</div>}
     {error && <div className="auth-error" role="alert">{errors[error] ?? "An error occurred."}</div>}
     {entriesError && <div className="auth-error" role="alert">Financial entries could not be loaded. Check database access policies.</div>}

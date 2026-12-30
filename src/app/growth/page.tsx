@@ -61,7 +61,7 @@ export default async function GrowthPage({
 
   return <main className="module-page growth-page">
     <Link href="/" className="back-link"><ArrowLeft size={16} /> Back to overview</Link>
-    <div className="livestock-heading"><div><div className="eyebrow">BOTS AGRIC OS / {workspace.organization.name.toUpperCase()}</div><h1>Growth & weights</h1><p>Individual measurements, body condition and weight trends.</p></div><span className="build-status">LIVE DATABASE</span></div>
+    <div className="livestock-heading"><div><div className="eyebrow">BADETI FARMS / {workspace.organization.name.toUpperCase()}</div><h1>Growth & weights</h1><p>Individual measurements, body condition and weight trends.</p></div><span className="build-status">LIVE DATABASE</span></div>
     {created && <div className="success-banner" role="status">Weight measurement recorded.</div>}
     {error && <div className="auth-error" role="alert">{errors[error] ?? "An error occurred."}</div>}
     {recordsError && <div className="auth-error" role="alert">Weight history could not be loaded. Check database access policies.</div>}

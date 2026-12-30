@@ -22,7 +22,7 @@ export default async function SetPasswordPage({
 
   return <main className="auth-screen">
     <section className="auth-card">
-      <Link href="/" className="brand auth-brand"><span className="brand-mark"><Wheat size={23} /></span><span><strong>Bots Agric OS</strong><small>FARM OPERATIONS</small></span></Link>
+      <Link href="/" className="brand auth-brand"><span className="brand-mark"><Wheat size={23} /></span><span><strong>Badeti Farms</strong><small>FARM OPERATIONS</small></span></Link>
       <div className="eyebrow">COMPLETE ACCOUNT SETUP</div>
       <h1>Set your password</h1>
       <p className="auth-intro">Your invitation has been confirmed. Choose a password to finish setting up your account.</p>

@@ -27,7 +27,7 @@ export default async function AuditPage() {
 
   return <main className="module-page audit-page">
     <Link href="/" className="back-link"><ArrowLeft size={16} /> Back to overview</Link>
-    <div className="livestock-heading"><div><div className="eyebrow">BOTS AGRIC OS / {workspace.organization.name.toUpperCase()}</div><h1>Audit history</h1><p>Recorded changes to organisation data and access settings.</p></div><span className="build-status">APPEND-ONLY</span></div>
+    <div className="livestock-heading"><div><div className="eyebrow">BADETI FARMS / {workspace.organization.name.toUpperCase()}</div><h1>Audit history</h1><p>Recorded changes to organisation data and access settings.</p></div><span className="build-status">APPEND-ONLY</span></div>
     {error && <div className="auth-error" role="alert">Audit records could not be loaded. Check the audit read policy.</div>}
     <div className="livestock-stats">
       <article><span>Audit events</span><strong>{logs?.length ?? 0}</strong><small>Latest 500 records</small></article>

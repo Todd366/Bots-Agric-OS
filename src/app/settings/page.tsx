@@ -29,7 +29,7 @@ export default async function SettingsPage({
 
   return <main className="module-page farm-settings-page">
     <Link href="/" className="back-link"><ArrowLeft size={16} /> Back to overview</Link>
-    <div className="livestock-heading"><div><div className="eyebrow">BOTS AGRIC OS / {workspace.organization.name.toUpperCase()}</div><h1>Farm settings</h1><p>Manage locations inside this organisation. Farm records remain under the same organisation and access boundary.</p></div><span className="build-status">MULTI-FARM</span></div>
+    <div className="livestock-heading"><div><div className="eyebrow">BADETI FARMS / {workspace.organization.name.toUpperCase()}</div><h1>Farm settings</h1><p>Manage locations inside this organisation. Farm records remain under the same organisation and access boundary.</p></div><span className="build-status">MULTI-FARM</span></div>
     {created && <div className="success-banner" role="status">Farm created successfully.</div>}
     {updated && <div className="success-banner" role="status">Farm details updated.</div>}
     {error && <div className="auth-error" role="alert">{errors[error] ?? "An error occurred while managing farms."}</div>}

@@ -68,7 +68,7 @@ export default async function TeamPage({
 
   return <main className="module-page team-page">
     <Link href="/" className="back-link"><ArrowLeft size={16} /> Back to overview</Link>
-    <div className="livestock-heading"><div><div className="eyebrow">BOTS AGRIC OS / {workspace.organization.name.toUpperCase()}</div><h1>Team & access</h1><p>Organisation members, roles and account access.</p></div><span className="build-status">ROLE CONTROL</span></div>
+    <div className="livestock-heading"><div><div className="eyebrow">BADETI FARMS / {workspace.organization.name.toUpperCase()}</div><h1>Team & access</h1><p>Organisation members, roles and account access.</p></div><span className="build-status">ROLE CONTROL</span></div>
     {added && <div className="success-banner" role="status">Account added to the organisation.</div>}
     {updated && <div className="success-banner" role="status">Membership settings updated and audit history recorded.</div>}
     {invited && <div className="success-banner" role="status">Invitation email sent and organisation membership created. The invited person must accept the email link before signing in.</div>}

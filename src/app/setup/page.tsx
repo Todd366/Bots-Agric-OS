@@ -21,7 +21,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
   }
 
   return <main className="auth-screen"><section className="auth-card setup-card">
-    <Link href="/" className="brand auth-brand"><span className="brand-mark"><Wheat size={23} /></span><span><strong>Bots Agric OS</strong><small>WORKSPACE SETUP</small></span></Link>
+    <Link href="/" className="brand auth-brand"><span className="brand-mark"><Wheat size={23} /></span><span><strong>Badeti Farms</strong><small>WORKSPACE SETUP</small></span></Link>
     <div className="eyebrow">FIRST-TIME CONFIGURATION</div><h1>Create your workspace</h1>
     <p className="auth-intro">Create the organisation and its first farm. The signed-in account becomes the initial owner.</p>
     {error && <div className="auth-error" role="alert">{errors[error] ?? "Setup could not be completed."}</div>}
