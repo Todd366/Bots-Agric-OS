@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { getSiteOrigin } from "@/lib/env";
 
 function redirectTo(request: NextRequest, destination: string) {
-  const origin = process.env.NEXT_PUBLIC_SITE_URL ?? request.nextUrl.origin;
+  // In production, never trust an invalid configured origin (including localhost).
+  // Fall back to the origin that actually received the callback request.
+  const origin = process.env.NODE_ENV === "production"
+    ? getSiteOrigin() ?? request.nextUrl.origin
+    : process.env.NEXT_PUBLIC_SITE_URL ?? request.nextUrl.origin;
   const response = NextResponse.redirect(new URL(destination, origin));
   response.headers.set("Cache-Control", "no-store");
   response.headers.set("Referrer-Policy", "no-referrer");
